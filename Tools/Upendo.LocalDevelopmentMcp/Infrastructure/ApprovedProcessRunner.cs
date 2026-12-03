@@ -4,27 +4,42 @@ using Upendo.LocalDevelopmentMcp.Models;
 
 namespace Upendo.LocalDevelopmentMcp.Infrastructure;
 
-public sealed class ApprovedProcessRunner(RepositoryContext context, SafePathPolicy paths)
+public sealed class ApprovedProcessRunner(RepositoryContext context, SafePathPolicy paths, OperationAudit audit)
 {
     private const int MaximumCapturedCharacters = 2_000_000;
 
-    public async Task<ProcessResult> RunBuildAsync(string buildName, CancellationToken cancellationToken)
-    {
-        var definition = context.Options.Builds.SingleOrDefault(x => string.Equals(x.Name, buildName, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidOperationException($"Unknown approved build '{buildName}'. Configure it in .upendo-mcp.json.");
+    public Task<ProcessResult> RunBuildAsync(string buildName, CancellationToken cancellationToken) =>
+        audit.ExecuteAsync(
+            "run_approved_build",
+            buildName,
+            approved: true,
+            readOnly: false,
+            () =>
+            {
+                var definition = context.Options.Builds.SingleOrDefault(x => string.Equals(x.Name, buildName, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException("Unknown approved build. Configure it in .upendo-mcp.json.");
 
-        return await RunExactAsync(definition.Executable, definition.Arguments, definition.WorkingDirectory, context.Options.BuildProcessTimeoutSeconds, setGitEnvironment: false, cancellationToken);
-    }
+                return RunExactAsync(definition.Executable, definition.Arguments, definition.WorkingDirectory, context.Options.BuildProcessTimeoutSeconds, setGitEnvironment: false, cancellationToken);
+            },
+            result => result.Success ? "success" : "process_failure");
 
-    public Task<ProcessResult> RunGitAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
-    {
-        string[] allowedPrefixes = ["status", "diff", "rev-parse", "ls-files"];
-        if (arguments.Count == 0 || !allowedPrefixes.Contains(arguments[0], StringComparer.Ordinal))
-        {
-            throw new UnauthorizedAccessException("Only approved read-only Git operations are available.");
-        }
-        return RunExactAsync("git", arguments, ".", context.Options.GitProcessTimeoutSeconds, setGitEnvironment: true, cancellationToken);
-    }
+    public Task<ProcessResult> RunGitAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken, string operation = "git_operation") =>
+        audit.ExecuteAsync(
+            operation,
+            "repository",
+            approved: true,
+            readOnly: true,
+            () =>
+            {
+                string[] allowedPrefixes = ["status", "diff", "rev-parse", "ls-files"];
+                if (arguments.Count == 0 || !allowedPrefixes.Contains(arguments[0], StringComparer.Ordinal))
+                {
+                    throw new UnauthorizedAccessException("Only approved read-only Git operations are available.");
+                }
+
+                return RunExactAsync("git", arguments, ".", context.Options.GitProcessTimeoutSeconds, setGitEnvironment: true, cancellationToken);
+            },
+            result => result.Success ? "success" : "process_failure");
 
     private async Task<ProcessResult> RunExactAsync(
         string executable,

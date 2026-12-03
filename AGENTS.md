@@ -4,6 +4,8 @@
 
 This file defines repository-wide instructions for autonomous coding agents working on the Hotcakes Commerce solution, including its DNN module, commerce libraries, extension providers, view sets, developer samples, tests, and packaging infrastructure.
 
+AI-assisted work must also follow the canonical provider-neutral contract in `Assets/Documentation/AI-Development-Contract.md`.
+
 Agents must follow these standards for analysis, implementation, review, testing, patch preparation, and delivery.
 
 ## Agent Operating Rules

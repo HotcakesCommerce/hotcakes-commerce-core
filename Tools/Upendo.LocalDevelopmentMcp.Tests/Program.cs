@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Upendo.LocalDevelopmentMcp.Configuration;
 using Upendo.LocalDevelopmentMcp.Infrastructure;
@@ -23,9 +24,14 @@ static async Task<int> RunRegressionTestsAsync()
         ("Timeout terminates the complete process tree", TimeoutTerminatesProcessTreeAsync),
         ("Repository scanning prunes exclusions and duplicates", RepositoryScanningIsScopedAsync),
         ("Explicit files remain narrowly scoped", ExplicitFilesAreScopedAsync),
+        ("Path policy rejects traversal and controls absolute paths", PathPolicyRejectsTraversalAndControlsAbsolutePathsAsync),
         ("Build catalog validates supported definitions", BuildCatalogValidatesDefinitionsAsync),
         ("Build catalog rejects unsafe definitions", BuildCatalogRejectsUnsafeDefinitionsAsync),
-        ("Packaged build catalog is internally valid", PackagedBuildCatalogIsValidAsync)
+        ("Malformed configuration stays outside approved build boundaries", MalformedConfigurationStaysOutsideApprovedBoundariesAsync),
+        ("Git and build execution require approval", ExecutionRequiresApprovalAsync),
+        ("Secret scanner handles sensitive and safe edge cases", SecretScannerHandlesEdgeCasesAsync),
+        ("Packaged build catalog is internally valid", PackagedBuildCatalogIsValidAsync),
+        ("Canonical AI guidance is internally consistent", CanonicalAiGuidanceIsConsistentAsync)
     };
 
     var failures = 0;
@@ -180,6 +186,53 @@ static Task ExplicitFilesAreScopedAsync()
     return Task.CompletedTask;
 }
 
+static Task PathPolicyRejectsTraversalAndControlsAbsolutePathsAsync()
+{
+    var temporaryDirectory = CreateTemporaryDirectory();
+    try
+    {
+        var sourcePath = Path.Combine(temporaryDirectory, "src", "included.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(sourcePath)!);
+        File.WriteAllText(sourcePath, "included");
+        var outsidePath = Path.Combine(Path.GetDirectoryName(temporaryDirectory)!, "outside.txt");
+        File.WriteAllText(outsidePath, "outside");
+
+        var options = new RepositoryOptions { Root = temporaryDirectory, AllowedRoots = ["src"] };
+        var context = new RepositoryContext(Options.Create(options));
+        var paths = new SafePathPolicy(context);
+
+        Assert(paths.ResolveReadablePath(Path.GetFullPath(sourcePath)) == sourcePath,
+            "An absolute path inside the approved root should resolve consistently.");
+        AssertThrows<UnauthorizedAccessException>(() => paths.ResolveReadablePath("src/../outside.txt"));
+        AssertThrows<UnauthorizedAccessException>(() => paths.ResolveReadablePath(Path.GetFullPath(outsidePath)));
+    }
+    finally
+    {
+        DeleteTemporaryDirectory(temporaryDirectory);
+        var outsidePath = Path.Combine(Path.GetDirectoryName(temporaryDirectory)!, "outside.txt");
+        if (File.Exists(outsidePath)) File.Delete(outsidePath);
+    }
+
+    return Task.CompletedTask;
+}
+
+static Task CanonicalAiGuidanceIsConsistentAsync()
+{
+    var root = FindRepositoryRoot();
+    var options = new RepositoryOptions
+    {
+        Root = root,
+        StandardsFiles = ["AGENTS.md", "CLAUDE.md", "copilot-instructions.md", ".github/copilot-instructions.md"],
+        AllowedRoots = [".", "Assets", ".github"],
+        AllowedFiles = ["AGENTS.md", "CLAUDE.md", "copilot-instructions.md", ".github/copilot-instructions.md"]
+    };
+    var context = new RepositoryContext(Options.Create(options));
+    var report = new InstructionConsistencyValidator(context, new SafePathPolicy(context)).Validate();
+
+    Assert(report.Success, string.Join(Environment.NewLine, report.Findings.Select(x => $"{x.Code}: {x.Message}")));
+    return Task.CompletedTask;
+}
+
 static Task BuildCatalogValidatesDefinitionsAsync()
 {
     var temporaryDirectory = CreateTemporaryDirectory();
@@ -206,6 +259,85 @@ static Task BuildCatalogValidatesDefinitionsAsync()
 
         Assert(report.Success, string.Join(Environment.NewLine, report.Findings));
         Assert(report.Findings.Count == 0, "Valid definitions should not produce findings.");
+    }
+    finally
+    {
+        DeleteTemporaryDirectory(temporaryDirectory);
+    }
+
+    return Task.CompletedTask;
+}
+
+static Task MalformedConfigurationStaysOutsideApprovedBoundariesAsync()
+{
+    var temporaryDirectory = CreateTemporaryDirectory();
+    try
+    {
+        File.WriteAllText(Path.Combine(temporaryDirectory, "package.json"), "{ not valid json");
+        var options = new RepositoryOptions
+        {
+            Root = temporaryDirectory,
+            AllowedRoots = ["."],
+            Builds =
+            [
+                new BuildDefinition { Name = "missing-name", Kind = "dotnet", WorkingDirectory = "missing", Executable = "dotnet", Arguments = ["build", "missing.csproj"] },
+                new BuildDefinition { Name = "malformed-npm", Kind = "npm", WorkingDirectory = ".", Executable = "npm", Arguments = ["run", "build"] },
+                new BuildDefinition { Name = "shell-argument", Kind = "dotnet", WorkingDirectory = ".", Executable = "dotnet", Arguments = ["build", "missing.csproj", "&&", "whoami"] }
+            ]
+        };
+        var context = new RepositoryContext(Options.Create(options));
+        var report = new BuildCatalogValidator(context, new SafePathPolicy(context)).Validate();
+        var codes = report.Findings.Select(x => x.Code).ToHashSet(StringComparer.Ordinal);
+
+        Assert(!report.Success, "Malformed configuration should not validate successfully.");
+        Assert(codes.Contains("BUILD_WORKING_DIRECTORY"), "Invalid working directories were not rejected.");
+        Assert(codes.Contains("BUILD_PACKAGE_JSON"), "Malformed package configuration was not rejected.");
+        Assert(codes.Contains("BUILD_ARGUMENT_SHELL"), "Shell metacharacters were not rejected.");
+    }
+    finally
+    {
+        DeleteTemporaryDirectory(temporaryDirectory);
+    }
+
+    return Task.CompletedTask;
+}
+
+static Task ExecutionRequiresApprovalAsync()
+{
+    var runner = CreateRunner(FindRepositoryRoot(), [], gitTimeoutSeconds: 10, buildTimeoutSeconds: 10);
+    AssertThrows<UnauthorizedAccessException>(() => runner.RunGitAsync(["log", "--oneline"], CancellationToken.None).GetAwaiter().GetResult());
+    AssertThrows<InvalidOperationException>(() => runner.RunBuildAsync("not-approved", CancellationToken.None).GetAwaiter().GetResult());
+    return Task.CompletedTask;
+}
+
+static Task SecretScannerHandlesEdgeCasesAsync()
+{
+    var temporaryDirectory = CreateTemporaryDirectory();
+    try
+    {
+        File.WriteAllText(Path.Combine(temporaryDirectory, ".env"), "DATABASE_PASSWORD='synthetic'");
+        File.WriteAllText(Path.Combine(temporaryDirectory, "certificate.pfx"), "synthetic");
+        File.WriteAllText(Path.Combine(temporaryDirectory, "private.snk"), "synthetic");
+        File.WriteAllText(Path.Combine(temporaryDirectory, "credentials.txt"), "password: 'synthetic'\nclient-secret: 'synthetic'");
+        File.WriteAllText(Path.Combine(temporaryDirectory, "safe.txt"), "passwords are documented here without a credential assignment");
+        File.WriteAllBytes(Path.Combine(temporaryDirectory, "image.png"), System.Text.Encoding.UTF8.GetBytes("PRIVATE KEY"));
+        File.WriteAllText(Path.Combine(temporaryDirectory, "large.txt"), new string('x', 512_001));
+
+        var options = new RepositoryOptions { Root = temporaryDirectory, AllowedRoots = ["."] };
+        var context = new RepositoryContext(Options.Create(options));
+        var scanner = new RepositoryScanner(context, new SafePathPolicy(context));
+        var report = new SecretScanner(scanner, new SafePathPolicy(context)).Scan();
+        var findings = report.Findings.ToArray();
+
+        Assert(!report.Success, "Sensitive fixtures should fail the secret scan.");
+        Assert(findings.Count(x => x.Code == "UNSAFE_FILE") == 3, "Expected .env, .pfx, and .snk unsafe-file findings.");
+        Assert(findings.Any(x => x.Code == "POSSIBLE_SECRET" && x.Path == "credentials.txt" && x.Line == 1),
+            "Quoted password assignments were not detected.");
+        Assert(findings.Any(x => x.Code == "POSSIBLE_SECRET" && x.Path == "credentials.txt" && x.Line == 2),
+            "Client-secret assignments were not detected.");
+        Assert(!findings.Any(x => x.Path == "image.png" || x.Path == "large.txt"),
+            "Binary and oversized files should not be scanned for text secrets.");
+        Assert(!findings.Any(x => x.Path == "safe.txt"), "Benign prose should not produce a secret finding.");
     }
     finally
     {
@@ -293,7 +425,7 @@ static ApprovedProcessRunner CreateRunner(
         Builds = builds
     };
     var context = new RepositoryContext(Options.Create(options));
-    return new ApprovedProcessRunner(context, new SafePathPolicy(context));
+    return new ApprovedProcessRunner(context, new SafePathPolicy(context), new OperationAudit(NullLogger<OperationAudit>.Instance));
 }
 
 static string FindRepositoryRoot()

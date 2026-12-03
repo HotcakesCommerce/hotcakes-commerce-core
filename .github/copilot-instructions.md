@@ -1,8 +1,9 @@
 # GitHub Copilot Instructions
 
-Follow the repository-wide standards in `AGENTS.md`. Inspect that file and the
-nearest comparable implementation before suggesting, reviewing, or changing
-code.
+Follow the repository-wide standards in `AGENTS.md` and the canonical AI
+contract in `Assets/Documentation/AI-Development-Contract.md`. Inspect those
+files and the nearest comparable implementation before suggesting, reviewing,
+or changing code.
 
 ## Repository Context
 

@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Before working in this repository, read and follow `AGENTS.md` as the canonical
-repository instruction file.
+repository instruction file. AI-assisted work must also follow the canonical
+contract in `Assets/Documentation/AI-Development-Contract.md`.
 
 ## Repository Context
 
