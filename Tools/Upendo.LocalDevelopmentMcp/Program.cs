@@ -22,6 +22,7 @@ builder.Services
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+builder.Services.AddSingleton<OperationAudit>();
 builder.Services.AddSingleton<RepositoryContext>();
 builder.Services.AddSingleton<SafePathPolicy>();
 builder.Services.AddSingleton<ApprovedProcessRunner>();

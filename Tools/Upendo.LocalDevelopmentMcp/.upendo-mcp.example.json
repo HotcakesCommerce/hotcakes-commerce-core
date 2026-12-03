@@ -10,6 +10,7 @@
     "AllowedRoots": [
       ".build",
       ".github",
+      "Assets",
       "DevSamples",
       "Libraries",
       "References",
