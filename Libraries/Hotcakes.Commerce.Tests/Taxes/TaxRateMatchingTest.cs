@@ -197,6 +197,15 @@ namespace Hotcakes.Commerce.Tests.Taxes
             Assert.AreEqual(string.Empty, copy.JurisdictionCode);
         }
 
+        [TestMethod]
+        public void NewTaxDtoLeavesCityAndJurisdictionCodeUnset()
+        {
+            var dto = new Hotcakes.CommerceDTO.v1.Taxes.TaxDTO();
+
+            Assert.IsNull(dto.City, "Omitted fields must stay null so REST updates can keep stored values.");
+            Assert.IsNull(dto.JurisdictionCode);
+        }
+
         private static List<hcc_Taxes> CaliforniaRates()
         {
             return new List<hcc_Taxes>
