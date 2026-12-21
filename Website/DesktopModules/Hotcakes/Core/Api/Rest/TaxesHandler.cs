@@ -130,6 +130,15 @@ namespace Hotcakes.Modules.Core.Api.Rest
             var item = new Tax();
             item.FromDto(postedCategory);
 
+            // A rate always belongs to the current store and must use one of its tax schedules.
+            item.StoreId = HccApp.CurrentStore.Id;
+            if (HccApp.OrderServices.TaxSchedules.FindForThisStore(item.TaxScheduleId) == null)
+            {
+                response.Errors.Add(new ApiError("NULL",
+                    "Could not locate that Tax Schedule. Check TaxScheduleId and try again."));
+                return Json.ObjectToJson(response);
+            }
+
             if (id < 1)
             {
                 if (!HccApp.OrderServices.Taxes.ExactMatchExists(item))
@@ -150,7 +159,6 @@ namespace Hotcakes.Modules.Core.Api.Rest
                     return Json.ObjectToJson(response);
                 }
 
-                item.StoreId = HccApp.CurrentStore.Id;
                 HccApp.OrderServices.Taxes.Update(item);
             }
             response.Content = item.ToDto();
@@ -174,7 +182,18 @@ namespace Hotcakes.Modules.Core.Api.Rest
             var ids = FirstParameter(parameters);
             long id = 0;
             long.TryParse(ids, out id);
-            var response = new ApiResponse<bool> {Content = HccApp.OrderServices.Taxes.Delete(id)};
+            var response = new ApiResponse<bool>();
+
+            // Delete is store-scoped; report a rate from another store (or an unknown id) as not found.
+            if (HccApp.OrderServices.Taxes.Find(id) == null)
+            {
+                response.Content = false;
+                response.Errors.Add(new ApiError("NULL", "Could not locate that Tax. Check id and try again."));
+            }
+            else
+            {
+                response.Content = HccApp.OrderServices.Taxes.Delete(id);
+            }
 
             data = Json.ObjectToJson(response);
             return data;
