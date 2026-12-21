@@ -42,9 +42,10 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
     /// </summary>
     /// <remarks>
     /// The provider calculates sales orders, commits sales invoices, and cancels committed
-    /// documents through <see cref="HccAvaTax"/>. Diagnostic notes and event-log entries are
-    /// controlled by <see cref="AvalaraSettings.DebugMode"/>; exceptions from tax calculation
-    /// are logged and otherwise remain subject to the existing broad handling behavior.
+    /// documents through <see cref="HccAvaTax"/>. Failed AvaTax operations are always written to the
+    /// event log; commit and cancel failures also add a private order note. Success diagnostics are
+    /// controlled by <see cref="AvalaraSettings.DebugMode"/>. Exceptions from tax calculation are logged
+    /// and otherwise remain subject to the existing broad handling behavior.
     /// </remarks>
     [Serializable]
     public class Avalara : ITaxProvider
@@ -113,7 +114,9 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
         /// Existing included VAT is removed before calculation when VAT rules apply. Shipping
         /// lines, customer exemption information, store origin, order destination, currency,
         /// discounts, and tax schedules are mapped to AvaTax. A successful response is applied
-        /// back to the order; debug notes and event logging follow <see cref="AvalaraSettings.DebugMode"/>.
+        /// back to the order. A failed response is always logged as a warning; the success note and the
+        /// failure order note are written only when <see cref="AvalaraSettings.DebugMode"/> is enabled,
+        /// because calculation runs on every cart recalculation.
         /// Any exception is logged through the existing event logger.
         /// </remarks>
         public void GetTaxes(Order order, HccRequestContext hccContext)
@@ -191,23 +194,11 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
                     }
                     else
                     {
-                        if (settings.DebugMode)
-                        {
-                            var note = "Avalara - Get Tax Request Failed:";
-                            foreach (var m in result.Messages)
-                            {
-                                note += "\n" + m;
-                            }
-                            order.Notes.Add(new OrderNote
-                            {
-                                IsPublic = false,
-                                Note = note
-                            });
-
-                            orderService.Orders.Update(order);
-
-                            EventLog.LogEvent("Avalara -  CalculateTaxes", note, EventLogSeverity.Error);
-                        }
+                        // Tax calculation runs on every cart recalculation, so the failure is always logged but
+                        // an order note is only added in debug mode to avoid flooding the order history.
+                        ReportFailure(order, orderService, "Avalara -  CalculateTaxes",
+                            "Avalara - Get Tax Request Failed:", result.Messages, EventLogSeverity.Warning,
+                            settings.DebugMode);
                     }
                 }
             }
@@ -225,8 +216,9 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
         /// <remarks>
         /// The committed document code is stored in the order custom-property key identified by
         /// <see cref="TaxProviderPropertyName"/>. Existing committed orders are not committed again.
-        /// The operation uses <see cref="DocumentType.SalesInvoice"/> and preserves the provider's
-        /// existing failure messages and debug logging behavior.
+        /// The operation uses <see cref="DocumentType.SalesInvoice"/>. A failure at any step is always
+        /// logged as an error and recorded as a private order note; the success note is written only when
+        /// <see cref="AvalaraSettings.DebugMode"/> is enabled.
         /// </remarks>
         public void CommitTaxes(Order order, HccRequestContext hccContext)
         {
@@ -287,22 +279,8 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
                 }
                 else
                 {
-                    if (settings.DebugMode)
-                    {
-                        var note = "Avalara - Commit Tax Failed:";
-                        foreach (var m in result.Messages)
-                        {
-                            note += "\n" + m;
-                        }
-                        order.Notes.Add(new OrderNote
-                        {
-                            IsPublic = false,
-                            Note = note
-                        });
-                        orderService.Orders.Update(order);
-
-                        EventLog.LogEvent("Avalara", note, EventLogSeverity.Error);
-                    }
+                    ReportFailure(order, orderService, "Avalara", "Avalara - Commit Tax Failed:", result.Messages,
+                        EventLogSeverity.Error, true);
                     return;
                 }
 
@@ -320,22 +298,8 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
                     }
                     else
                     {
-                        if (settings.DebugMode)
-                        {
-                            var note = "Avalara - Commit Tax Failed (POST):";
-                            foreach (var m in result.Messages)
-                            {
-                                note += "\n" + m;
-                            }
-                            order.Notes.Add(new OrderNote
-                            {
-                                IsPublic = false,
-                                Note = note
-                            });
-                            orderService.Orders.Update(order);
-
-                            EventLog.LogEvent("Avalara", note, EventLogSeverity.Error);
-                        }
+                        ReportFailure(order, orderService, "Avalara", "Avalara - Commit Tax Failed (POST):",
+                            result.Messages, EventLogSeverity.Error, true);
                         return;
                     }
                 }
@@ -358,27 +322,13 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
                         });
                         orderService.Orders.Update(order);
 
-                        EventLog.LogEvent("Avalara", note, EventLogSeverity.Error);
+                        EventLog.LogEvent("Avalara", note, EventLogSeverity.Information);
                     }
                 }
                 else
                 {
-                    if (settings.DebugMode)
-                    {
-                        var note = "Avalara - Commit Tax Failed (Commit Call):";
-                        foreach (var m in result.Messages)
-                        {
-                            note += "\n" + m;
-                        }
-                        order.Notes.Add(new OrderNote
-                        {
-                            IsPublic = false,
-                            Note = note
-                        });
-                        orderService.Orders.Update(order);
-
-                        EventLog.LogEvent("Avalara", note, EventLogSeverity.Error);
-                    }
+                    ReportFailure(order, orderService, "Avalara", "Avalara - Commit Tax Failed (Commit Call):",
+                        result.Messages, EventLogSeverity.Error, true);
                 }
             }
         }
@@ -388,8 +338,8 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
         /// <param name="hccContext">The current commerce request context and store.</param>
         /// <remarks>
         /// Cancellation uses <see cref="DocumentType.SalesInvoice"/> and the Avalara
-        /// <c>DocDeleted</c> cancellation code. Failure messages are written to the event log,
-        /// while order notes are written only when debug mode is enabled.
+        /// <c>DocDeleted</c> cancellation code. A failure is always logged as an error and recorded as a
+        /// private order note; success diagnostics are written only when debug mode is enabled.
         /// </remarks>
         public void CancelTaxDocument(Order order, HccRequestContext hccContext)
         {
@@ -405,25 +355,8 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
 
                 if (!result.Success)
                 {
-                    foreach (var m in result.Messages)
-                    {
-                        EventLog.LogEvent("CancelAvalaraTaxes", m, EventLogSeverity.Information);
-                    }
-
-                    if (settings.DebugMode)
-                    {
-                        var note = "Avalara - Cancel Tax Request Failed:";
-                        foreach (var m in result.Messages)
-                        {
-                            note += "\n" + m;
-                        }
-                        order.Notes.Add(new OrderNote
-                        {
-                            IsPublic = false,
-                            Note = note
-                        });
-                        orderService.Orders.Update(order);
-                    }
+                    ReportFailure(order, orderService, "CancelAvalaraTaxes", "Avalara - Cancel Tax Request Failed:",
+                        result.Messages, EventLogSeverity.Error, true);
                 }
                 else
                 {
@@ -471,6 +404,35 @@ namespace Hotcakes.Commerce.Taxes.Providers.Avalara
         #endregion
 
         #region Private
+
+        /// <summary>
+        /// Records a failed AvaTax operation in the event log regardless of debug mode and, when requested,
+        /// as a private order note.
+        /// </summary>
+        private static void ReportFailure(Order order, OrderService orderService, string source, string heading,
+            IEnumerable<string> messages, EventLogSeverity severity, bool addOrderNote)
+        {
+            var note = heading;
+            if (messages != null)
+            {
+                foreach (var m in messages)
+                {
+                    note += "\n" + m;
+                }
+            }
+
+            EventLog.LogEvent(source, note + "\nOrder: " + order.bvin, severity);
+
+            if (addOrderNote)
+            {
+                order.Notes.Add(new OrderNote
+                {
+                    IsPublic = false,
+                    Note = note
+                });
+                orderService.Orders.Update(order);
+            }
+        }
 
         private void SubtractExistingTaxes(Order order, HccRequestContext hccContext)
         {
