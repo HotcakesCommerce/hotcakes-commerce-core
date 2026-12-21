@@ -38,12 +38,14 @@ namespace Hotcakes.Commerce.BusinessRules.OrderTasks
         /// <returns>Always <see langword="true"/> after the optional provider call and update attempt.</returns>
         public override bool Execute(OrderTaskContext context)
         {
-            var taxProviderId = context.HccApp.CurrentStore.Settings.TaxProviderEnabled;
-
-            if (!string.IsNullOrEmpty(taxProviderId)
-                && !context.Order.IsRecurring)
+            if (context.Order.IsRecurring)
             {
-                var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
+                return true;
+            }
+
+            var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
+            if (provider != null)
+            {
                 try
                 {
                     provider.CommitTaxes(context.Order, context.HccApp.CurrentRequestContext);
@@ -78,12 +80,10 @@ namespace Hotcakes.Commerce.BusinessRules.OrderTasks
         {
             if (context != null)
             {
-                var taxProviderId = context.HccApp.CurrentStore.Settings.TaxProviderEnabled;
+                var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
 
-                if (!string.IsNullOrEmpty(taxProviderId))
+                if (provider != null)
                 {
-                    var provider = TaxProviders.Find(taxProviderId, context.HccApp.CurrentStore);
-
                     return provider.ProviderName + " Commit Taxes";
                 }
                 return "Tax provider Commit Taxes";

@@ -37,12 +37,11 @@ namespace Hotcakes.Commerce.Taxes.Providers
     /// </summary>
     /// <remarks>
     /// Provider types are discovered once from the assemblies already loaded in the current
-    /// <see cref="AppDomain"/>. Concrete <see cref="ITaxProvider"/> types are instantiated and ordered by
-    /// <see cref="ITaxProvider.SortIndex"/>. The resulting provider instances and their
-    /// <see cref="ITaxProvider.Basesettings"/> objects are shared by all callers; selecting a provider
-    /// merges store settings into that shared object and does not create a per-store clone or clear keys.
-    /// This preserves the existing behavior and means callers should treat returned instances and lists as
-    /// compatibility-sensitive shared state.
+    /// <see cref="AppDomain"/>. Concrete <see cref="ITaxProvider"/> types are instantiated once as
+    /// prototypes and ordered by <see cref="ITaxProvider.SortIndex"/>. Selecting a provider with
+    /// <see cref="CurrentTaxProvider"/> or <see cref="Find"/> creates a new instance of the provider type
+    /// (which therefore requires a public parameterless constructor) and loads only the requested store's
+    /// settings into it.
     /// </remarks>
     public class TaxProviders
     {
@@ -94,66 +93,75 @@ namespace Hotcakes.Commerce.Taxes.Providers
         }
 
         /// <summary>Gets all providers discovered during type initialization, ordered by sort index.</summary>
-        /// <returns>The shared mutable provider list.</returns>
+        /// <returns>A new list containing the discovered provider instances.</returns>
         /// <remarks>
-        /// The returned list is the backing list itself, not a copy. Provider instances in it are shared
-        /// with <see cref="CurrentTaxProvider"/> and <see cref="Find"/>.
+        /// The list is a copy, so callers cannot add or remove registered providers. The instances in it
+        /// are discovery prototypes with no store settings loaded; use them for identity and display only
+        /// (<see cref="ITaxProvider.ProviderId"/>, <see cref="ITaxProvider.ProviderName"/>). To perform tax
+        /// operations, use <see cref="CurrentTaxProvider"/> or <see cref="Find"/>, which return a
+        /// store-configured instance.
         /// </remarks>
         public static List<ITaxProvider> AvailableProviders()
         {
-            return Providers;
+            return new List<ITaxProvider>(Providers);
         }
 
         /// <summary>Gets the provider enabled in the specified store.</summary>
         /// <param name="store">The store whose <c>TaxProviderEnabled</c> setting identifies the provider.</param>
-        /// <returns>The matching provider, or <see langword="null"/> when no provider is enabled or found.</returns>
+        /// <returns>
+        /// A new provider instance configured with the store's settings, or <see langword="null"/> when no
+        /// provider is enabled or the enabled ID does not match a discovered provider.
+        /// </returns>
         /// <remarks>
-        /// The enabled ID comparison is case-sensitive. When a provider is found, its store settings are
-        /// loaded with <c>TaxProviderSettingsGet</c> and merged into the provider's shared
-        /// <see cref="ITaxProvider.Basesettings"/> object.
+        /// The enabled ID comparison is case-insensitive, matching <see cref="Find"/>. Each call returns a
+        /// separate instance whose <see cref="ITaxProvider.Basesettings"/> contain only the specified
+        /// store's settings, so settings never carry over between stores or requests.
         /// </remarks>
         public static ITaxProvider CurrentTaxProvider(Store store)
         {
-            ITaxProvider provider = null;
-            var sett = store.Settings;
-
-            var taxProviderId = sett.TaxProviderEnabled;
-            if (!string.IsNullOrEmpty(taxProviderId))
+            var taxProviderId = store.Settings.TaxProviderEnabled;
+            if (string.IsNullOrEmpty(taxProviderId))
             {
-                provider = Providers.FirstOrDefault(p => taxProviderId == p.ProviderId);
+                return null;
             }
 
-            if (provider != null)
-            {
-                var mSett = sett.TaxProviderSettingsGet(provider.ProviderId);
-                provider.Basesettings.Merge(mSett);
-            }
-
-            return provider;
+            return CreateConfiguredProvider(FindPrototype(taxProviderId), store);
         }
 
 
         /// <summary>Finds a provider by ID and loads that provider's settings for the specified store.</summary>
         /// <param name="providerId">The provider ID to find; comparison is case-insensitive.</param>
-        /// <param name="store">The store whose provider settings should be merged.</param>
-        /// <returns>The matching provider, or <see langword="null"/> when no provider has the requested ID.</returns>
+        /// <param name="store">The store whose provider settings should be loaded.</param>
+        /// <returns>
+        /// A new provider instance configured with the store's settings, or <see langword="null"/> when no
+        /// provider has the requested ID.
+        /// </returns>
         /// <remarks>
-        /// The matching provider instance is shared. Store settings are merged into its existing
-        /// <see cref="ITaxProvider.Basesettings"/> object, so keys not present in the current store remain
-        /// present from earlier state. This documents the existing behavior without changing it.
+        /// Each call returns a separate instance whose <see cref="ITaxProvider.Basesettings"/> contain only
+        /// the specified store's settings, so settings never carry over between stores or requests.
         /// </remarks>
         public static ITaxProvider Find(string providerId, Store store)
         {
-            var sett = store.Settings;
+            return CreateConfiguredProvider(FindPrototype(providerId), store);
+        }
 
-            var provider =
-                Providers.FirstOrDefault(
-                    dpm => string.Equals(dpm.ProviderId, providerId, StringComparison.OrdinalIgnoreCase));
-            if (provider != null)
+        private static ITaxProvider FindPrototype(string providerId)
+        {
+            return Providers.FirstOrDefault(
+                p => string.Equals(p.ProviderId, providerId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static ITaxProvider CreateConfiguredProvider(ITaxProvider prototype, Store store)
+        {
+            if (prototype == null)
             {
-                var mSett = sett.TaxProviderSettingsGet(provider.ProviderId);
-                provider.Basesettings.Merge(mSett);
+                return null;
             }
+
+            // A fresh instance per call keeps one store's settings (credentials, company code, debug mode)
+            // from leaking into another store or a concurrent request through a shared Basesettings object.
+            var provider = (ITaxProvider) Activator.CreateInstance(prototype.GetType());
+            provider.Basesettings.Merge(store.Settings.TaxProviderSettingsGet(provider.ProviderId));
             return provider;
         }
     }
