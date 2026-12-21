@@ -123,6 +123,12 @@
   <data name="btnNew.Text" xml:space="preserve">
     <value>New</value>
   </data>
+  <data name="City.Text" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="JurisdictionCode.Text" xml:space="preserve">
+    <value>Jurisdiction Code</value>
+  </data>
   <data name="Country.Text" xml:space="preserve">
     <value>Country</value>
   </data>

@@ -50,6 +50,16 @@
                         </td>
                         <td>
                             <div class="hcFormItem">
+                                <asp:TextBox ID="txtCity" runat="server" MaxLength="100" PlaceHolder="City" />
+                            </div>
+                        </td>
+                        <td>
+                            <div class="hcFormItem">
+                                <asp:TextBox ID="txtJurisdictionCode" runat="server" MaxLength="20" PlaceHolder="Jurisdiction code" />
+                            </div>
+                        </td>
+                        <td>
+                            <div class="hcFormItem">
                                 <asp:TextBox ID="txtRate" runat="server" MaxLength="6" PlaceHolder="Rate (%)" />
                                 <asp:RequiredFieldValidator ID="rfvRate" runat="server" ValidationGroup="NewTaxScheduleRate" ControlToValidate="txtRate" Display="Dynamic" CssClass="hcFormError" />
                                 <asp:CompareValidator ID="cvRate" runat="server" ValidationGroup="NewTaxScheduleRate" ControlToValidate="txtRate" Type="Double" Operator="DataTypeCheck" Display="Dynamic" CssClass="hcFormError" />
@@ -78,6 +88,8 @@
                             <th><%=Localization.GetString("Country") %></th>
                             <th><%=Localization.GetString("Region") %></th>
                             <th><%=Localization.GetString("PostalCode") %></th>
+                            <th><%=Localization.GetString("City") %></th>
+                            <th><%=Localization.GetString("JurisdictionCode") %></th>
                             <th><%=Localization.GetString("Rate") %></th>
                             <th><%=Localization.GetString("ShippingRate") %></th>
                             <th><%=Localization.GetString("AppliesToShipping") %></th>
@@ -95,6 +107,12 @@
                                 </td>
                                 <td>
                                     <asp:Literal runat="server" ID="litPostalCode" />
+                                </td>
+                                <td>
+                                    <asp:Literal runat="server" ID="litCity" />
+                                </td>
+                                <td>
+                                    <asp:Literal runat="server" ID="litJurisdictionCode" />
                                 </td>
                                 <td>
                                     <asp:Literal runat="server" ID="litRate" />

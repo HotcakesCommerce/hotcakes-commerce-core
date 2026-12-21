@@ -48,6 +48,8 @@ namespace Hotcakes.Commerce.Taxes
             Rate = 0m;
             ShippingRate = 0m;
             ApplyToShipping = false;
+            City = string.Empty;
+            JurisdictionCode = string.Empty;
         }
 
         /// <summary>Gets or sets the unique identifier or primary key of the tax record.</summary>
@@ -82,6 +84,17 @@ namespace Hotcakes.Commerce.Taxes
         /// <summary>Gets or sets a value indicating whether <see cref="ShippingRate"/> applies when an order matches this zone.</summary>
         public bool ApplyToShipping { get; set; }
 
+        /// <summary>Gets or sets the city for the tax zone.</summary>
+        /// <remarks>
+        /// An empty value acts as a wildcard. A non-empty value matches the address city case-insensitively
+        /// after trimming, which lets a store define city or district rates such as California district taxes.
+        /// </remarks>
+        public string City { get; set; }
+
+        /// <summary>Gets or sets an optional reporting code for the tax jurisdiction.</summary>
+        /// <remarks>For example, the CDTFA district tax code (such as <c>E07</c>). It is informational and not used for matching.</remarks>
+        public string JurisdictionCode { get; set; }
+
         #region DTO
 
         /// <summary>Converts this tax model to its REST API DTO representation.</summary>
@@ -98,7 +111,9 @@ namespace Hotcakes.Commerce.Taxes
                 ShippingRate = ShippingRate,
                 RegionAbbreviation = RegionAbbreviation,
                 StoreId = StoreId,
-                TaxScheduleId = TaxScheduleId
+                TaxScheduleId = TaxScheduleId,
+                City = City,
+                JurisdictionCode = JurisdictionCode
             };
 
             return dto;
@@ -120,6 +135,8 @@ namespace Hotcakes.Commerce.Taxes
             RegionAbbreviation = dto.RegionAbbreviation;
             StoreId = dto.StoreId;
             TaxScheduleId = dto.TaxScheduleId;
+            City = dto.City ?? string.Empty;
+            JurisdictionCode = dto.JurisdictionCode ?? string.Empty;
         }
 
         #endregion

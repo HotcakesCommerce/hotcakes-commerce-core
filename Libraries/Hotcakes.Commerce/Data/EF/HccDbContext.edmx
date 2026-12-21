@@ -1109,6 +1109,8 @@
           <Property Name="Rate" Type="numeric" Precision="18" Scale="10" Nullable="false" />
           <Property Name="ApplyToShipping" Type="bit" Nullable="false" />
           <Property Name="ShippingRate" Type="numeric" Precision="18" Scale="10" Nullable="false" />
+          <Property Name="City" Type="nvarchar" MaxLength="100" />
+          <Property Name="JurisdictionCode" Type="nvarchar" MaxLength="20" />
         </EntityType>
         <EntityType Name="hcc_TaxSchedules">
           <Key>
@@ -3643,6 +3645,8 @@
           <NavigationProperty Name="hcc_Stores" Relationship="EfModels.FK_hcc_Taxes_hcc_Stores" FromRole="hcc_Taxes" ToRole="hcc_Stores" />
           <NavigationProperty Name="hcc_TaxSchedules" Relationship="EfModels.FK_hcc_Taxes_hcc_TaxSchedules" FromRole="hcc_Taxes" ToRole="hcc_TaxSchedules" />
           <Property Type="Decimal" Name="ShippingRate" Nullable="false" Precision="18" Scale="10" />
+          <Property Type="String" Name="City" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Type="String" Name="JurisdictionCode" MaxLength="20" FixedLength="false" Unicode="true" />
         </EntityType>
         <EntityType Name="hcc_TaxSchedules">
           <Key>
@@ -5853,6 +5857,8 @@
           <EntitySetMapping Name="hcc_Taxes">
             <EntityTypeMapping TypeName="EfModels.hcc_Taxes">
               <MappingFragment StoreEntitySet="hcc_Taxes">
+                <ScalarProperty Name="JurisdictionCode" ColumnName="JurisdictionCode" />
+                <ScalarProperty Name="City" ColumnName="City" />
                 <ScalarProperty Name="ShippingRate" ColumnName="ShippingRate" />
                 <ScalarProperty Name="ApplyToShipping" ColumnName="ApplyToShipping" />
                 <ScalarProperty Name="Rate" ColumnName="Rate" />
