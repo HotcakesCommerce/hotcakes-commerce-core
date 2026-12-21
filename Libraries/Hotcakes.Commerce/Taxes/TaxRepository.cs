@@ -202,7 +202,7 @@ namespace Hotcakes.Commerce.Taxes
         /// <param name="scheduleId">The tax schedule to query.</param>
         /// <param name="address">The address to match.</param>
         /// <returns>The first matching tax record, or <see langword="null"/> when no record matches.</returns>
-        /// <remarks>The misspelling in <c>FindByAdress</c> is compatibility-sensitive. Country must match case-insensitively; an empty region or postal code in a stored record is a wildcard. Candidates are evaluated in country, region, and postal-code order.</remarks>
+        /// <remarks>The misspelling in <c>FindByAdress</c> is compatibility-sensitive. Country must match case-insensitively; an empty region or postal code in a stored record is a wildcard. When several records match, the most specific one wins: a postal-code match beats a region match, which beats a country-only match. Ties are broken by the lowest record identifier.</remarks>
         public Tax FindByAdress(long storeId, long scheduleId, IAddress address)
         {
             using (var s = CreateReadStrategy())
@@ -211,34 +211,58 @@ namespace Hotcakes.Commerce.Taxes
                     .AsNoTracking()
                     .Where(y => y.StoreId == storeId)
                     .Where(y => y.TaxScheduleId == scheduleId)
-                    .OrderBy(y => y.CountryName)
-                    .ThenBy(y => y.RegionName)
-                    .ThenBy(y => y.PostalCode)
                     .ToList();
 
-                foreach (var hccTax in taxes)
+                var best = SelectMostSpecificMatch(taxes, address);
+                if (best == null)
+                    return null;
+
+                var tax = new Tax();
+                CopyDataToModel(best, tax);
+                return tax;
+            }
+        }
+
+        /// <summary>Selects the most specific tax record that matches an address.</summary>
+        /// <param name="taxes">The candidate records for one store and tax schedule.</param>
+        /// <param name="address">The address to match.</param>
+        /// <returns>The best matching record, or <see langword="null"/> when no record matches.</returns>
+        /// <remarks>
+        /// A record matches when its country equals the address country's ISO alpha-3 code and its region
+        /// and postal code are empty or equal to the address values (all comparisons case-insensitive).
+        /// Specificity ranks postal code above region above country only. Equal specificity is resolved by
+        /// the lowest <see cref="hcc_Taxes.Id"/> so the result does not depend on database order.
+        /// </remarks>
+        public static hcc_Taxes SelectMostSpecificMatch(IEnumerable<hcc_Taxes> taxes, IAddress address)
+        {
+            if (taxes == null || address == null || address.CountryData == null)
+                return null;
+
+            hcc_Taxes best = null;
+            var bestScore = -1;
+
+            foreach (var hccTax in taxes)
+            {
+                if (string.Compare(address.CountryData.IsoAlpha3, hccTax.CountryName, true) != 0)
+                    continue;
+
+                var hasRegion = !string.IsNullOrEmpty(hccTax.RegionName);
+                if (hasRegion && string.Compare(address.RegionBvin, hccTax.RegionName, true) != 0)
+                    continue;
+
+                var hasPostalCode = !string.IsNullOrEmpty(hccTax.PostalCode);
+                if (hasPostalCode && string.Compare(address.PostalCode, hccTax.PostalCode, true) != 0)
+                    continue;
+
+                var score = (hasPostalCode ? 2 : 0) + (hasRegion ? 1 : 0);
+                if (score > bestScore || (score == bestScore && hccTax.Id < best.Id))
                 {
-                    if (address.CountryData != null)
-                    {
-                        if (string.Compare(address.CountryData.IsoAlpha3, hccTax.CountryName, true) == 0)
-                        {
-                            if (string.IsNullOrEmpty(hccTax.RegionName) ||
-                                string.Compare(address.RegionBvin, hccTax.RegionName, true) == 0)
-                            {
-                                if (string.IsNullOrEmpty(hccTax.PostalCode) ||
-                                    string.Compare(address.PostalCode, hccTax.PostalCode, true) == 0)
-                                {
-                                    var tax = new Tax();
-                                    CopyDataToModel(hccTax, tax);
-                                    return tax;
-                                }
-                            }
-                        }
-                    }
+                    best = hccTax;
+                    bestScore = score;
                 }
             }
 
-            return null;
+            return best;
         }
 
         /// <summary>Deletes all tax records for a store.</summary>
