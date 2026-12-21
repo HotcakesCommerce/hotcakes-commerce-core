@@ -38,11 +38,10 @@ namespace Hotcakes.Commerce.BusinessRules.OrderTasks
         /// <returns>Always <see langword="true"/> after optionally invoking the provider.</returns>
         public override bool Execute(OrderTaskContext context)
         {
-            var taxProviderId = context.HccApp.CurrentStore.Settings.TaxProviderEnabled;
+            var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
 
-            if (!string.IsNullOrEmpty(taxProviderId))
+            if (provider != null)
             {
-                var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
                 provider.CancelTaxDocument(context.Order, context.HccApp.CurrentRequestContext);
             }
             return true;
@@ -70,12 +69,10 @@ namespace Hotcakes.Commerce.BusinessRules.OrderTasks
         {
             if (context != null)
             {
-                var taxProviderId = context.HccApp.CurrentStore.Settings.TaxProviderEnabled;
+                var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
 
-                if (!string.IsNullOrEmpty(taxProviderId))
+                if (provider != null)
                 {
-                    var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
-
                     return provider.ProviderName + " Cancel Taxes";
                 }
                 return "Tax provider Cancel Taxes";

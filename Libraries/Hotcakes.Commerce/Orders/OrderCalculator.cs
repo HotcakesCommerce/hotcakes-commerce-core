@@ -621,12 +621,12 @@ namespace Hotcakes.Commerce.Orders
         {
             order.ClearTaxes();
 
-            var taxProviderId = _app.CurrentStore.Settings.TaxProviderEnabled;
+            // CurrentTaxProvider returns null both when no provider is enabled and when the enabled ID no
+            // longer matches an installed provider; both cases fall back to the store's native tax schedules.
+            var provider = TaxProviders.CurrentTaxProvider(_app.CurrentStore);
 
-            if (!string.IsNullOrEmpty(taxProviderId))
+            if (provider != null)
             {
-                var provider = TaxProviders.CurrentTaxProvider(_app.CurrentStore);
-
                 provider.GetTaxes(order, _app.CurrentRequestContext);
             }
             else

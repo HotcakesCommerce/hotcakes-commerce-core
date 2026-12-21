@@ -41,11 +41,10 @@ namespace Hotcakes.Commerce.BusinessRules.OrderTasks
         {
             if (context.Order.PaymentStatus == OrderPaymentStatus.Unpaid)
             {
-                var taxProviderId = context.HccApp.CurrentStore.Settings.TaxProviderEnabled;
+                var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
 
-                if (!string.IsNullOrEmpty(taxProviderId))
+                if (provider != null)
                 {
-                    var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
                     provider.CancelTaxDocument(context.Order, context.HccApp.CurrentRequestContext);
                 }
             }
@@ -74,12 +73,10 @@ namespace Hotcakes.Commerce.BusinessRules.OrderTasks
         {
             if (context != null)
             {
-                var taxProviderId = context.HccApp.CurrentStore.Settings.TaxProviderEnabled;
+                var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
 
-                if (!string.IsNullOrEmpty(taxProviderId))
+                if (provider != null)
                 {
-                    var provider = TaxProviders.CurrentTaxProvider(context.HccApp.CurrentStore);
-
                     return provider.ProviderName + " Cancel Taxes When Payment Removed";
                 }
                 return "Tax provider Cancel Taxes When Payment Removed";

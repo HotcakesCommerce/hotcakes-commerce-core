@@ -33,7 +33,8 @@ namespace Hotcakes.Commerce.Taxes.Providers
     /// </summary>
     /// <remarks>
     /// Implementations are discovered by <see cref="TaxProviders"/> and are selected by provider ID.
-    /// Implementations receive the current <see cref="Order"/> and request context and are responsible
+    /// They must have a public parameterless constructor: <see cref="TaxProviders"/> creates a new
+    /// instance for each store-specific lookup. Implementations receive the current <see cref="Order"/> and request context and are responsible
     /// for applying provider results to the order according to the provider's tax-document semantics.
     /// </remarks>
     public interface ITaxProvider
@@ -52,8 +53,8 @@ namespace Hotcakes.Commerce.Taxes.Providers
         /// Gets the provider's settings object.
         /// </summary>
         /// <remarks>
-        /// Store-specific settings are merged into this object by <see cref="TaxProviders.CurrentTaxProvider"/>
-        /// and <see cref="TaxProviders.Find"/>. The property name is compatibility-sensitive.
+        /// <see cref="TaxProviders.CurrentTaxProvider"/> and <see cref="TaxProviders.Find"/> load one store's
+        /// settings into this object on a newly created instance. The property name is compatibility-sensitive.
         /// </remarks>
         TaxProviderSettings Basesettings { get; }
 
