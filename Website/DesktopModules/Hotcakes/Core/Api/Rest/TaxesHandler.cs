@@ -142,6 +142,15 @@ namespace Hotcakes.Modules.Core.Api.Rest
             }
             else
             {
+                // Only update a rate that belongs to the current store, and never move it to another store.
+                var existing = HccApp.OrderServices.Taxes.Find(item.Id);
+                if (existing == null)
+                {
+                    response.Errors.Add(new ApiError("NULL", "Could not locate that Tax. Check id and try again."));
+                    return Json.ObjectToJson(response);
+                }
+
+                item.StoreId = HccApp.CurrentStore.Id;
                 HccApp.OrderServices.Taxes.Update(item);
             }
             response.Content = item.ToDto();

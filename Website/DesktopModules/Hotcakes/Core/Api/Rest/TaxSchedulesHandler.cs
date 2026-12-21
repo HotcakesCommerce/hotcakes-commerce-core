@@ -149,6 +149,16 @@ namespace Hotcakes.Modules.Core.Api.Rest
             }
             else
             {
+                // Only update a schedule that belongs to the current store, and never move it to another store.
+                var existing = HccApp.OrderServices.TaxSchedules.FindForThisStore(item.Id);
+                if (existing == null)
+                {
+                    response.Errors.Add(new ApiError("NULL",
+                        "Could not locate that Tax Schedule. Check id and try again."));
+                    return Json.ObjectToJson(response);
+                }
+
+                item.StoreId = HccApp.CurrentStore.Id;
                 HccApp.OrderServices.TaxSchedules.Update(item);
             }
             response.Content = item.ToDto();
@@ -176,7 +186,18 @@ namespace Hotcakes.Modules.Core.Api.Rest
             var ids = FirstParameter(parameters);
             long id = 0;
             long.TryParse(ids, out id);
-            var response = new ApiResponse<bool> {Content = HccApp.OrderServices.TaxSchedules.Delete(id)};
+            var response = new ApiResponse<bool>();
+
+            // Only delete a schedule that belongs to the current store.
+            if (HccApp.OrderServices.TaxSchedules.FindForThisStore(id) == null)
+            {
+                response.Content = false;
+                response.Errors.Add(new ApiError("NULL", "Could not locate that Tax Schedule. Check id and try again."));
+            }
+            else
+            {
+                response.Content = HccApp.OrderServices.TaxSchedules.Delete(id);
+            }
 
             data = Json.ObjectToJson(response);
             return data;
