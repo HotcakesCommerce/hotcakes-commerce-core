@@ -9,7 +9,8 @@ contract in `Assets/Documentation/AI-Development-Contract.md`.
 - This is Hotcakes Commerce (HCC-Core), not a generic DNN module or an Active
   Forums project.
 - The supported platform is DNN 9.13.0 on .NET Framework 4.8.
-- Existing test projects currently remain on .NET Framework 4.7.2.
+- The `Hotcakes.Commerce.Tests` project targets .NET Framework 4.8. Tests that
+  use Microsoft Fakes compile only with Visual Studio Enterprise installed.
 - Commerce behavior is primarily scoped through `HccRequestContext`,
   `Context.CurrentStore`, and `StoreId`.
 - Preserve the existing HCC service, repository, factory, caching, manifest,
