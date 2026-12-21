@@ -768,9 +768,20 @@ namespace Hotcakes.Commerce.Orders
 
                 if (schedule == null) continue;
 
-                //Get best match by address
-                var taxationAddress = item.IsNonShipping ? billingAddress : shippingAddress;
-                var tax = taxes.FindByAdress(storeId, schedule.TaxScheduleId(), taxationAddress);
+                //Get best match by address, falling back to other known addresses for non-shipping lines
+                var taxationAddress = TaxAddressSelector.Select(item.IsNonShipping, billingAddress, shippingAddress,
+                    () =>
+                    {
+                        if (!userCached)
+                        {
+                            user = membershipServices.Customers.Find(userId);
+                            userCached = true;
+                        }
+                        return TaxAddressSelector.SavedAddresses(user);
+                    });
+                var tax = taxationAddress != null
+                    ? taxes.FindByAdress(storeId, schedule.TaxScheduleId(), taxationAddress)
+                    : null;
 
                 var defaultRate = schedule.TaxScheduleDefaultRate() / 100;
                 var defaultShippingRate = schedule.TaxScheduleDefaultShippingRate() / 100;

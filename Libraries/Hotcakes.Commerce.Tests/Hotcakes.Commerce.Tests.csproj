@@ -165,6 +165,7 @@
     <Compile Include="ContactService\AffiliateTest.cs" />
     <Compile Include="ReportingService\ReportingServiceTest.cs" />
     <Compile Include="SamplesBuilder.cs" />
+    <Compile Include="Taxes\TaxAddressSelectorTest.cs" />
     <Compile Include="Taxes\TaxProvidersTest.cs" />
     <Compile Include="TestHccFactory.cs" />
     <Compile Include="Workflow\WorkflowTest.cs" />
