@@ -155,6 +155,8 @@ namespace Hotcakes.Modules.Core.Admin.Controls
                 var litCountryName = e.Item.FindControl("litCountryName") as Literal;
                 var litRegionName = e.Item.FindControl("litRegionName") as Literal;
                 var litPostalCode = e.Item.FindControl("litPostalCode") as Literal;
+                var litCity = e.Item.FindControl("litCity") as Literal;
+                var litJurisdictionCode = e.Item.FindControl("litJurisdictionCode") as Literal;
                 var litRate = e.Item.FindControl("litRate") as Literal;
                 var litShippingRate = e.Item.FindControl("litShippingRate") as Literal;
                 var litApplyToShipping = e.Item.FindControl("litApplyToShipping") as Literal;
@@ -167,6 +169,8 @@ namespace Hotcakes.Modules.Core.Admin.Controls
                 litCountryName.Text = country != null ? country.DisplayName : tax.CountryIsoAlpha3;
                 litRegionName.Text = region != null ? region.DisplayName : tax.RegionAbbreviation;
                 litPostalCode.Text = tax.PostalCode;
+                litCity.Text = System.Web.HttpUtility.HtmlEncode(tax.City);
+                litJurisdictionCode.Text = System.Web.HttpUtility.HtmlEncode(tax.JurisdictionCode);
                 litRate.Text = tax.Rate.ToString("#.000");
                 litShippingRate.Text = tax.ShippingRate.ToString("#.000");
                 litApplyToShipping.Text = tax.ApplyToShipping ? "Yes" : "No";
@@ -193,6 +197,8 @@ namespace Hotcakes.Modules.Core.Admin.Controls
                 t.CountryIsoAlpha3 = ddlCountries.SelectedValue;
                 t.ApplyToShipping = chkApplyToShipping.Checked;
                 t.PostalCode = txtPostalCode.Text.Trim();
+                t.City = txtCity.Text.Trim();
+                t.JurisdictionCode = txtJurisdictionCode.Text.Trim();
                 t.Rate = decimal.Parse(txtRate.Text.Trim());
                 t.ShippingRate = decimal.Parse(txtShippingRate.Text.Trim());
                 t.RegionAbbreviation = ddlRegions.SelectedValue;
@@ -231,6 +237,8 @@ namespace Hotcakes.Modules.Core.Admin.Controls
             txtDefaultShippingRate.Text = string.Empty;
 
             txtPostalCode.Text = string.Empty;
+            txtCity.Text = string.Empty;
+            txtJurisdictionCode.Text = string.Empty;
             txtRate.Text = string.Empty;
             txtShippingRate.Text = string.Empty;
 
@@ -268,6 +276,8 @@ namespace Hotcakes.Modules.Core.Admin.Controls
             rptRates.DataBind();
 
             txtPostalCode.Text = string.Empty;
+            txtCity.Text = string.Empty;
+            txtJurisdictionCode.Text = string.Empty;
             txtRate.Text = string.Empty;
             txtShippingRate.Text = string.Empty;
         }

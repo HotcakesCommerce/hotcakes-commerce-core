@@ -1,0 +1,14 @@
+﻿-- Issue #605: city and jurisdiction code on native tax rates (California district taxes)
+IF NOT EXISTS( SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{objectQualifier}hcc_Taxes' AND  COLUMN_NAME = 'City')
+BEGIN
+ALTER TABLE {databaseOwner}[{objectQualifier}hcc_Taxes] ADD
+	[City] nvarchar(100) NULL
+END
+GO
+
+IF NOT EXISTS( SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{objectQualifier}hcc_Taxes' AND  COLUMN_NAME = 'JurisdictionCode')
+BEGIN
+ALTER TABLE {databaseOwner}[{objectQualifier}hcc_Taxes] ADD
+	[JurisdictionCode] nvarchar(20) NULL
+END
+GO

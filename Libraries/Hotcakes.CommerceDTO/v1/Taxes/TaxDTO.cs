@@ -51,6 +51,8 @@ namespace Hotcakes.CommerceDTO.v1.Taxes
             Rate = 0;
             ShippingRate = 0;
             ApplyToShipping = false;
+            City = null;
+            JurisdictionCode = null;
         }
 
         /// <summary>
@@ -115,5 +117,27 @@ namespace Hotcakes.CommerceDTO.v1.Taxes
         /// <value><see langword="true"/> to apply the shipping rate; otherwise, <see langword="false"/>.</value>
         [DataMember]
         public bool ApplyToShipping { get; set; }
+
+        /// <summary>
+        /// Gets or sets the optional city for the tax zone.
+        /// </summary>
+        /// <value>The city name, an empty string to match any city, or <see langword="null"/> when not supplied.</value>
+        /// <remarks>
+        /// Optional. When omitted (<see langword="null"/>), a new rate has no city and an update keeps the stored
+        /// city, so clients built before this field existed do not erase it. Send an empty string to clear it.
+        /// </remarks>
+        [DataMember(IsRequired = false)]
+        public string City { get; set; }
+
+        /// <summary>
+        /// Gets or sets the optional reporting code for the tax jurisdiction, such as a CDTFA district code.
+        /// </summary>
+        /// <value>The jurisdiction code, an empty string, or <see langword="null"/> when not supplied.</value>
+        /// <remarks>
+        /// Optional and informational; it is not used for rate matching. When omitted (<see langword="null"/>), an
+        /// update keeps the stored code. Send an empty string to clear it.
+        /// </remarks>
+        [DataMember(IsRequired = false)]
+        public string JurisdictionCode { get; set; }
     }
 }

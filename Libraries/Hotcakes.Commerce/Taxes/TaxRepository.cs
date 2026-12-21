@@ -24,6 +24,7 @@
 
 #endregion
 
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
@@ -73,6 +74,8 @@ namespace Hotcakes.Commerce.Taxes
             model.RegionAbbreviation = data.RegionName;
             model.StoreId = data.StoreId;
             model.TaxScheduleId = data.TaxScheduleId;
+            model.City = data.City ?? string.Empty;
+            model.JurisdictionCode = data.JurisdictionCode ?? string.Empty;
         }
 
         /// <summary>Maps a commerce tax model to a database row.</summary>
@@ -89,6 +92,10 @@ namespace Hotcakes.Commerce.Taxes
             data.RegionName = model.RegionAbbreviation;
             data.StoreId = model.StoreId;
             data.TaxScheduleId = model.TaxScheduleId;
+            data.City = string.IsNullOrWhiteSpace(model.City) ? null : model.City.Trim();
+            data.JurisdictionCode = string.IsNullOrWhiteSpace(model.JurisdictionCode)
+                ? null
+                : model.JurisdictionCode.Trim();
         }
 
         /// <summary>Determines whether an identical tax record already exists in the current store and schedule.</summary>
@@ -107,6 +114,8 @@ namespace Hotcakes.Commerce.Taxes
                 .Where(y => y.Rate == item.Rate)
                 .Where(y => y.ShippingRate == item.ShippingRate)
                 .Where(y => y.RegionAbbreviation == item.RegionAbbreviation)
+                .Where(y => string.Equals((y.City ?? string.Empty).Trim(), (item.City ?? string.Empty).Trim(),
+                    StringComparison.OrdinalIgnoreCase))
                 .Where(y => y.StoreId == item.StoreId)
                 .Where(y => y.TaxScheduleId == item.TaxScheduleId).FirstOrDefault();
             if (t != null) return true;
@@ -228,10 +237,11 @@ namespace Hotcakes.Commerce.Taxes
         /// <param name="address">The address to match.</param>
         /// <returns>The best matching record, or <see langword="null"/> when no record matches.</returns>
         /// <remarks>
-        /// A record matches when its country equals the address country's ISO alpha-3 code and its region
-        /// and postal code are empty or equal to the address values (all comparisons case-insensitive).
-        /// Specificity ranks postal code above region above country only. Equal specificity is resolved by
-        /// the lowest <see cref="hcc_Taxes.Id"/> so the result does not depend on database order.
+        /// A record matches when its country equals the address country's ISO alpha-3 code and its region,
+        /// postal code, and city are empty or equal to the address values (all comparisons case-insensitive;
+        /// cities are trimmed). Specificity ranks postal code and city, then postal code, then city, then
+        /// region, then country only. Equal specificity is resolved by the lowest <see cref="hcc_Taxes.Id"/>
+        /// so the result does not depend on database order.
         /// </remarks>
         public static hcc_Taxes SelectMostSpecificMatch(IEnumerable<hcc_Taxes> taxes, IAddress address)
         {
@@ -254,7 +264,13 @@ namespace Hotcakes.Commerce.Taxes
                 if (hasPostalCode && string.Compare(address.PostalCode, hccTax.PostalCode, true) != 0)
                     continue;
 
-                var score = (hasPostalCode ? 2 : 0) + (hasRegion ? 1 : 0);
+                var taxCity = hccTax.City != null ? hccTax.City.Trim() : string.Empty;
+                var hasCity = taxCity.Length > 0;
+                if (hasCity && !string.Equals(taxCity, address.City != null ? address.City.Trim() : null,
+                        StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var score = (hasPostalCode ? 4 : 0) + (hasCity ? 2 : 0) + (hasRegion ? 1 : 0);
                 if (score > bestScore || (score == bestScore && hccTax.Id < best.Id))
                 {
                     best = hccTax;

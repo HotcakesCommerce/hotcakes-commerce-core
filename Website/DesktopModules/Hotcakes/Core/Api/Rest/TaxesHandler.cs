@@ -159,6 +159,13 @@ namespace Hotcakes.Modules.Core.Api.Rest
                     return Json.ObjectToJson(response);
                 }
 
+                // Clients that predate City/JurisdictionCode omit them (null); keep the stored values.
+                if (postedCategory != null)
+                {
+                    if (postedCategory.City == null) item.City = existing.City;
+                    if (postedCategory.JurisdictionCode == null) item.JurisdictionCode = existing.JurisdictionCode;
+                }
+
                 HccApp.OrderServices.Taxes.Update(item);
             }
             response.Content = item.ToDto();

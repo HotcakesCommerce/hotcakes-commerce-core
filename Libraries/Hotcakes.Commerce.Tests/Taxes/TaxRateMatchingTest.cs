@@ -115,6 +115,97 @@ namespace Hotcakes.Commerce.Tests.Taxes
             Assert.IsNull(TaxRepository.SelectMostSpecificMatch(rates, null));
         }
 
+        [TestMethod]
+        public void PostalCodeAndCityRateWinsOverPostalCodeRate()
+        {
+            var rates = new List<hcc_Taxes>
+            {
+                Rate(50, California, "90201", 10.25m),
+                Rate(51, California, "90201", 11.25m, city: "Bell")
+            };
+
+            Assert.AreEqual(51, TaxRepository.SelectMostSpecificMatch(rates, Address(California, "90201", "Bell")).Id);
+        }
+
+        [TestMethod]
+        public void PostalCodeRateWinsOverCityRate()
+        {
+            var rates = new List<hcc_Taxes>
+            {
+                Rate(60, California, "", 11.25m, city: "Bell"),
+                Rate(61, California, "90201", 10.25m)
+            };
+
+            Assert.AreEqual(61, TaxRepository.SelectMostSpecificMatch(rates, Address(California, "90201", "Bell")).Id);
+        }
+
+        [TestMethod]
+        public void CityRateWinsOverStatewideRate()
+        {
+            var rates = new List<hcc_Taxes>
+            {
+                Rate(70, California, "", 7.25m),
+                Rate(71, California, "", 11.25m, city: "Lomita")
+            };
+
+            Assert.AreEqual(71, TaxRepository.SelectMostSpecificMatch(rates, Address(California, "90717", "Lomita")).Id);
+        }
+
+        [TestMethod]
+        public void CityMatchingIsTrimmedAndCaseInsensitive()
+        {
+            var rates = new List<hcc_Taxes>
+            {
+                Rate(80, California, "", 7.25m),
+                Rate(81, California, "", 11.25m, city: " Bell ")
+            };
+
+            Assert.AreEqual(81, TaxRepository.SelectMostSpecificMatch(rates, Address(California, "90201", "  BELL")).Id);
+        }
+
+        [TestMethod]
+        public void CityRateDoesNotMatchAnotherOrMissingCity()
+        {
+            var rates = new List<hcc_Taxes>
+            {
+                Rate(90, California, "", 7.25m),
+                Rate(91, California, "", 11.25m, city: "Bell")
+            };
+
+            Assert.AreEqual(90, TaxRepository.SelectMostSpecificMatch(rates, Address(California, "94105", "San Francisco")).Id);
+            Assert.AreEqual(90, TaxRepository.SelectMostSpecificMatch(rates, Address(California, "94105")).Id);
+        }
+
+        [TestMethod]
+        public void TaxDtoRoundTripKeepsCityAndJurisdictionCode()
+        {
+            var tax = new Tax { City = "Bell", JurisdictionCode = "E07" };
+
+            var dto = tax.ToDto();
+            Assert.AreEqual("Bell", dto.City);
+            Assert.AreEqual("E07", dto.JurisdictionCode);
+
+            var copy = new Tax();
+            copy.FromDto(dto);
+            Assert.AreEqual("Bell", copy.City);
+            Assert.AreEqual("E07", copy.JurisdictionCode);
+
+            dto.City = null;
+            dto.JurisdictionCode = null;
+            copy.FromDto(dto);
+            Assert.AreEqual(string.Empty, copy.City);
+            Assert.AreEqual(string.Empty, copy.JurisdictionCode);
+        }
+
+        [TestMethod]
+        public void NewTaxDtoLeavesCityAndJurisdictionCodeUnset()
+        {
+            var dto = new Hotcakes.CommerceDTO.v1.Taxes.TaxDTO();
+
+            Assert.IsNull(dto.City, "Omitted fields must stay null so REST updates can keep stored values.");
+            Assert.IsNull(dto.JurisdictionCode);
+        }
+
         private static List<hcc_Taxes> CaliforniaRates()
         {
             return new List<hcc_Taxes>
@@ -125,10 +216,12 @@ namespace Hotcakes.Commerce.Tests.Taxes
             };
         }
 
-        private static hcc_Taxes Rate(long id, string region, string postalCode, decimal rate, string country = "USA")
+        private static hcc_Taxes Rate(long id, string region, string postalCode, decimal rate, string country = "USA",
+            string city = null)
         {
             return new hcc_Taxes
             {
+                City = city,
                 Id = id,
                 StoreId = 1,
                 TaxScheduleId = 1,
@@ -139,10 +232,11 @@ namespace Hotcakes.Commerce.Tests.Taxes
             };
         }
 
-        private static TestAddress Address(string region, string postalCode)
+        private static TestAddress Address(string region, string postalCode, string city = null)
         {
             return new TestAddress
             {
+                City = city,
                 RegionBvin = region,
                 PostalCode = postalCode,
                 Country = new TestCountry { IsoAlpha3 = "USA" }
