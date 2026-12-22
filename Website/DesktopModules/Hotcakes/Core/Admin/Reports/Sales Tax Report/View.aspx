@@ -29,6 +29,23 @@
             </asp:gridview>
 
             <asp:LinkButton runat="server" ID="btnDownloadReport" resourcekey="DownloadExcelReport" CssClass="hcSecondaryAction" />
+
+            <h2><%=Localization.GetString("TaxByJurisdiction") %></h2>
+            <div class="hcInfoLabel"><%=Localization.GetString("TaxByJurisdictionHelp") %></div>
+
+            <asp:gridview runat="server" ID="gvJurisdictionReport" AutoGenerateColumns="False" CssClass="hcGrid" OnRowDataBound="gvJurisdictionReport_OnRowDataBound">
+                <HeaderStyle CssClass="hcGridHeader" />
+                <RowStyle CssClass="hcGridRow" />
+                <Columns>
+                    <asp:BoundField DataField="TaxScheduleName" />
+                    <asp:BoundField DataField="JurisdictionCode" />
+                    <asp:BoundField DataField="TaxableSales" DataFormatString="{0:c}" ItemStyle-CssClass="hcRight" HeaderStyle-CssClass="hcRight" />
+                    <asp:BoundField DataField="NontaxableSales" DataFormatString="{0:c}" ItemStyle-CssClass="hcRight" HeaderStyle-CssClass="hcRight" />
+                    <asp:BoundField DataField="TaxCollected" DataFormatString="{0:c}" ItemStyle-CssClass="hcRight" HeaderStyle-CssClass="hcRight" />
+                </Columns>
+            </asp:gridview>
+
+            <asp:LinkButton runat="server" ID="btnDownloadJurisdictionReport" resourcekey="DownloadJurisdictionReport" CssClass="hcSecondaryAction" />
         </asp:Panel>
     
     </div>

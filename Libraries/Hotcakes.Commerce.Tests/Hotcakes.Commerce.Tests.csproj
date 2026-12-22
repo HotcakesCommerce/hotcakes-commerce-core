@@ -168,6 +168,7 @@
     <Compile Include="ReportingService\ReportingServiceTest.cs" />
     <Compile Include="SamplesBuilder.cs" />
     <Compile Include="Taxes\TaxAddressSelectorTest.cs" />
+    <Compile Include="Taxes\TaxJurisdictionReportTest.cs" />
     <Compile Include="Taxes\TaxProvidersTest.cs" />
     <Compile Include="Taxes\TaxRateMatchingTest.cs" />
     <Compile Include="TestHccFactory.cs" />

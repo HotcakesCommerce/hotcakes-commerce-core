@@ -1001,6 +1001,8 @@
     <Compile Include="Taxes\Providers\TaxProviders.cs" />
     <Compile Include="Taxes\Providers\TaxProviderSettings.cs" />
     <Compile Include="Taxes\TaxAddressSelector.cs" />
+    <Compile Include="Taxes\TaxJurisdictionReport.cs" />
+    <Compile Include="Taxes\TaxDiscountAllocation.cs" />
     <Compile Include="Taxes\TaxRepository.cs" />
     <Compile Include="Taxes\TaxSchedule.cs" />
     <Compile Include="Taxes\TaxScheduleRepository.cs" />

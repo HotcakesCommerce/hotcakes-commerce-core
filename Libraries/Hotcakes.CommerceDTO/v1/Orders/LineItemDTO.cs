@@ -239,6 +239,20 @@ namespace Hotcakes.CommerceDTO.v1.Orders
         public decimal TaxPortion { get; set; }
 
         /// <summary>
+        ///     The jurisdiction code of the native tax rate applied to this line. Empty when no native rate was
+        ///     applied. Optional: when omitted (null) on an update, the stored value is kept.
+        /// </summary>
+        [DataMember(IsRequired = false)]
+        public string TaxJurisdictionCode { get; set; }
+
+        /// <summary>
+        ///     The id of the native tax rate applied to this line, or null when none was applied. Optional: when
+        ///     omitted on an update, the stored value is kept.
+        /// </summary>
+        [DataMember(IsRequired = false)]
+        public long? AppliedTaxId { get; set; }
+
+        /// <summary>
         ///     The choices/options that were selected when adding the product to this line item.
         /// </summary>
         [DataMember]

@@ -85,6 +85,8 @@ namespace Hotcakes.Commerce.Orders
             StatusName = string.Empty;
             TaxRate = 0;
             TaxPortion = 0m;
+            TaxJurisdictionCode = string.Empty;
+            AppliedTaxId = null;
             SelectionData = new OptionSelections();
             IsNonShipping = false;
             TaxSchedule = 0;
@@ -382,6 +384,18 @@ namespace Hotcakes.Commerce.Orders
         ///     The amount of shipping tax that was spread into this line from the entire order.
         /// </summary>
         public decimal ShippingTaxPortion { get; set; }
+
+        /// <summary>
+        ///     The jurisdiction code of the native tax rate applied to this line, or an empty string when no
+        ///     native rate was applied (for example, a tax provider calculated the tax or no rate matched).
+        /// </summary>
+        public string TaxJurisdictionCode { get; set; }
+
+        /// <summary>
+        ///     The id of the native tax rate (<c>hcc_Taxes</c> row) applied to this line, or <see langword="null" />
+        ///     when no native rate was applied.
+        /// </summary>
+        public long? AppliedTaxId { get; set; }
 
         #endregion
 
@@ -987,6 +1001,27 @@ namespace Hotcakes.Commerce.Orders
             TaxPortion = 0m;
             TaxRate = 0;
             ShippingTaxRate = 0;
+            ClearAppliedTax();
+        }
+
+        /// <summary>
+        ///     Records the native tax rate applied to this line.
+        /// </summary>
+        /// <param name="taxId">The id of the applied tax rate.</param>
+        /// <param name="jurisdictionCode">The rate's jurisdiction code; <see langword="null" /> is stored as empty.</param>
+        public void SetAppliedTax(long taxId, string jurisdictionCode)
+        {
+            AppliedTaxId = taxId;
+            TaxJurisdictionCode = jurisdictionCode ?? string.Empty;
+        }
+
+        /// <summary>
+        ///     Clears the recorded native tax rate and jurisdiction code.
+        /// </summary>
+        public void ClearAppliedTax()
+        {
+            AppliedTaxId = null;
+            TaxJurisdictionCode = string.Empty;
         }
 
         #endregion
@@ -1107,6 +1142,8 @@ namespace Hotcakes.Commerce.Orders
             result.StatusName = StatusName;
             result.TaxRate = TaxRate;
             result.TaxPortion = TaxPortion;
+            result.TaxJurisdictionCode = TaxJurisdictionCode;
+            result.AppliedTaxId = AppliedTaxId;
             result.SelectionData = SelectionData;
             result.IsNonShipping = IsNonShipping;
             result.ShippingCharge = ShippingCharge;
@@ -1295,6 +1332,8 @@ namespace Hotcakes.Commerce.Orders
             dto.StatusName = StatusName ?? string.Empty;
             dto.TaxRate = TaxRate;
             dto.TaxPortion = TaxPortion;
+            dto.TaxJurisdictionCode = TaxJurisdictionCode ?? string.Empty;
+            dto.AppliedTaxId = AppliedTaxId;
             for (int i = 0; i < SelectionData.OptionSelectionList.Count; i++)
             {
                 dto.SelectionData.Add(SelectionData.OptionSelectionList[i].ToDto());
@@ -1361,6 +1400,8 @@ namespace Hotcakes.Commerce.Orders
             ShippingPortion = dto.ShippingPortion;
             TaxRate = dto.TaxRate;
             TaxPortion = dto.TaxPortion;
+            if (dto.TaxJurisdictionCode != null) TaxJurisdictionCode = dto.TaxJurisdictionCode;
+            if (dto.AppliedTaxId.HasValue) AppliedTaxId = dto.AppliedTaxId;
             StatusCode = dto.StatusCode ?? string.Empty;
             StatusName = dto.StatusName ?? string.Empty;
             SelectionData.Clear();
