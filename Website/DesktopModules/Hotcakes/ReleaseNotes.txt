@@ -4,11 +4,11 @@
 	.muy-importante { color:red;font-weight:bold; }
 </style>
 <div class="uv-install-wrapper">
-	<h1>Hotcakes Commerce: Version 03.12.02</h1>
+	<h1>Hotcakes Commerce: Version 03.13.00</h1>
 
 	<p class="muy-importante">The release notes continue after the Sponsors and Contributors below.</p>
 	
-	<h3>Sponsors</h3>
+	<h2>Sponsors</h2>
 	<p>Open-source is not free. We're so GRATEFUL for the following people/organizations for <a href="https://github.com/sponsors/UpendoVentures" target="_blank">sponsoring developers</a> to work on this release!</p>
 	<p>Sponsorship is <em>Powered by GitHub Sponsors</em> and ensures that this project lives and thrives. <a href="https://github.com/sponsors/UpendoVentures" target="_blank">Please consider contributing</a> any amount.</p>
 	<p>THANK YOU to the following rockstars!</p>
@@ -18,13 +18,13 @@
 		<li><em>four private sponsors</em></li>
 	</ul>
 	
-	<h3>Contributors</h3>
+	<h2>Contributors</h2>
 	<p>THANK YOU to the following community members for participating in this release!</p>
 	<ul>
 		<li>Will Strohl, <a href="https://upendoventures.com/what/hotcakes-commerce" target="_blank">Upendo Ventures</a></li>
 	</ul>
 	
-	<h3><strong>Release Note Prefixes</strong></h3>
+	<h2><strong>Release Notes</strong></h2>
 	<p>The following prefixes are defined as:</p>
 	<ul>
 		<li><strong>SI:</strong> Support Inquiry - This issue was reported by a <a href="https://runsonupendo.com/services" target="_blank">support customer</a> and, as such, was prioritized above all other tasks.</li>
@@ -32,20 +32,25 @@
 	
 	<h3><strong>Enhancements</strong></h3>
 	<ul>
-		<li><strong>ASP.NET MVC Dependency Configuration</strong> - Updates the Hotcakes module dependency and deployment configuration to improve consistent MVC and Razor assembly resolution during installation and upgrades. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/581" target="_blank">Issue 581</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a></li>
-		<!--
-		<li><strong></strong> - . (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/" target="_blank">Issue </a>), Thanks <a href="https://github.com/" target="_blank">@</a>!</li>
-		<li>None at this time.</li>
-		-->
+		<li><strong>Expanded category and product SEO metadata</strong> - Adds richer canonical, Open Graph, and structured product and category metadata for storefront pages. Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>City and jurisdiction support for native tax rates</strong> - Adds city and jurisdiction-code fields to native tax rates and exposes them in the tax schedule editor and API. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/605" target="_blank">Issue 605</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Tax jurisdiction reporting</strong> - Records the applied jurisdiction on order line items and reports sales tax by jurisdiction. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/608" target="_blank">Issue 608</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Tax-rate editing and CSV import/export</strong> - Adds editable tax-rate rows and CSV import/export for tax schedules. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/607" target="_blank">Issue 607</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Native tax exemption certificates</strong> - Applies customer exemption certificates during native tax calculation. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/610" target="_blank">Issue 610</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>California digital-products tax guidance</strong> - Adds a merchant guide for California digital-products sales tax. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/612" target="_blank">Issue 612</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
 	</ul>
 	
 	<h3><strong>Bugs Fixes &amp; Maintenance Updates</strong></h3>
 	<ul>
-		<li><strong>Promotion Actions Editor Loading</strong> - Ensures the Promotion Actions window activates and loads the intended action-specific editor view, including the selected action configuration. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/580" target="_blank">Issue 580</a>, <a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/582" target="_blank">Issue 582</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
-		<li><strong>GA Release Prep</strong> - Prepared and built the software release for general availability. (No Issue), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
-		<!--
-		<li><a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/" target="_blank">Issue </a> - . Thanks <a href="https://github.com/" target="_blank">@</a></li>
-		<li>(no issue) - .</li>
-		-->
+		<li><strong>Correct native tax-rate specificity</strong> - Postal-code rates now outrank regional and country-only rates, with deterministic tie-breaking. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/603" target="_blank">Issue 603</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Use fallback addresses for native tax calculation</strong> - Improves address selection when the primary order address is incomplete or unavailable. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/604" target="_blank">Issue 604</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Preserve city and jurisdiction values on REST updates</strong> - Prevents partial tax-rate REST updates from clearing stored values. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/605" target="_blank">Issue 605</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Restrict tax REST operations to the current store</strong> - Prevents cross-store tax and tax-schedule changes and reports foreign tax deletes correctly. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/617" target="_blank">Issue 617</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Preserve jurisdiction data and correct discount totals in reports</strong> - Keeps line jurisdiction during REST order updates and nets order discounts correctly in jurisdiction reporting. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/608" target="_blank">Issue 608</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Harden tax-rate CSV validation and editing</strong> - Rejects invalid country codes, preserves country-wide rates, prevents unsafe edits, and retains the edited region when another row fails. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/607" target="_blank">Issue 607</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Use store-local sale dates for exemption certificates</strong> - Corrects certificate date evaluation across time zones, rejects dates before 1900, and normalizes date/time kinds before conversion. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/610" target="_blank">Issue 610</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Improve tax-provider fallback and failure handling</strong> - Uses the resolved provider, skips provider commits for recurring orders, falls back to native tax schedules when appropriate, and logs AvaTax failures. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/594" target="_blank">Issue 594</a>, <a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/595" target="_blank">Issue 595</a>, <a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/598" target="_blank">Issue 598</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Remove duplicate Avalara provider project/library</strong> - Removes the duplicate Avalara provider project and source files. (<a href="https://github.com/HotcakesCommerce/hotcakes-commerce-core/issues/596" target="_blank">Issue 596</a>), Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
+		<li><strong>Repair the 03.13.00 SQL upgrade script</strong> - Restores missing <code>END</code> and <code>GO</code> statements introduced during the #610 merge. Thanks <a href="https://github.com/WillStrohl" target="_blank">@WillStrohl</a>!</li>
 	</ul>
 </div>
