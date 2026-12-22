@@ -32,16 +32,28 @@ using Hotcakes.Commerce.Taxes;
 using Hotcakes.Commerce.Taxes.Providers;
 using Hotcakes.Commerce.Utilities;
 using Hotcakes.Web.Geography;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hotcakes.Commerce.Catalog;
 
 namespace Hotcakes.Commerce.Orders
 {
+    /// <summary>
+    ///     Calculates order prices and totals using the configured catalog, marketing, shipping, tax, and store services.
+    /// </summary>
+    /// <remarks>
+    ///     Calculation mutates the supplied <see cref="Order"/> and its <see cref="LineItem"/> objects. The public switches
+    ///     control repricing and discount application without changing the order-calculation pipeline's stored fields.
+    /// </remarks>
     public class OrderCalculator : IOrderCalculator
     {
         #region Constructor
 
+        /// <summary>
+        ///     Initializes a calculator for the supplied application context; repricing and discounting are enabled by default.
+        /// </summary>
+        /// <param name="app">The supplied app value.</param>
         public OrderCalculator(HotcakesApplication app)
         {
             SkipRepricing = false;
@@ -53,6 +65,17 @@ namespace Hotcakes.Commerce.Orders
 
         #region Public methods
 
+        /// <summary>
+        ///     Calculates the supplied order in place.
+        /// </summary>
+        /// <param name="order">The order to calculate.</param>
+        /// <returns><c>true</c> when the calculation completes.</returns>
+        /// <remarks>
+        ///     The pipeline resets calculated values and discounts, optionally reprices catalog items, applies volume and
+        ///     configured offers, calculates handling and shipping, distributes shipping portions, calculates taxes, and for
+        ///     recurring orders distributes shipping and order discounts. Upcharges are applied last. These steps mutate line
+        ///     item prices, discount collections, shipping portions, tax portions, and order totals.
+        /// </remarks>
         public bool Calculate(Order order)
         {
             ResetValues(order);
@@ -126,7 +149,13 @@ namespace Hotcakes.Commerce.Orders
         #region Fields
 
         private readonly HotcakesApplication _app;
+        /// <summary>
+        ///     Gets or sets the skip repricing value used by this API.
+        /// </summary>
         public bool SkipRepricing { get; set; }
+        /// <summary>
+        ///     Gets or sets the skip discounts value used by this API.
+        /// </summary>
         public bool SkipDiscounts { get; set; }
 
         #endregion
@@ -593,12 +622,12 @@ namespace Hotcakes.Commerce.Orders
         {
             order.ClearTaxes();
 
-            var taxProviderId = _app.CurrentStore.Settings.TaxProviderEnabled;
+            // CurrentTaxProvider returns null both when no provider is enabled and when the enabled ID no
+            // longer matches an installed provider; both cases fall back to the store's native tax schedules.
+            var provider = TaxProviders.CurrentTaxProvider(_app.CurrentStore);
 
-            if (!string.IsNullOrEmpty(taxProviderId))
+            if (provider != null)
             {
-                var provider = TaxProviders.CurrentTaxProvider(_app.CurrentStore);
-
                 provider.GetTaxes(order, _app.CurrentRequestContext);
             }
             else
@@ -609,7 +638,12 @@ namespace Hotcakes.Commerce.Orders
 
         private void TaxOrder(Order order)
         {
-            TaxItems(order.ItemsAsITaxable(), order.BillingAddress, order.ShippingAddress, order.TotalOrderDiscounts, order.UserID);
+            // Certificates hold store calendar dates: a cart is sold now, a placed order when it was placed
+            var saleTimeUtc = order.IsPlaced && order.TimeOfOrderUtc != DateTime.MinValue ? order.TimeOfOrderUtc : DateTime.UtcNow;
+            if (saleTimeUtc.Kind == DateTimeKind.Local) saleTimeUtc = saleTimeUtc.ToUniversalTime();
+            else if (saleTimeUtc.Kind == DateTimeKind.Unspecified) saleTimeUtc = DateTime.SpecifyKind(saleTimeUtc, DateTimeKind.Utc);
+            var saleDate = DateHelper.ConvertUtcToStoreTime(_app.CurrentStore, saleTimeUtc).Date;
+            TaxItems(order.ItemsAsITaxable(), order.BillingAddress, order.ShippingAddress, order.TotalOrderDiscounts, order.UserID, saleDate);
 
             var isTaxRateSame = true;
             decimal taxRate = -1;
@@ -678,7 +712,7 @@ namespace Hotcakes.Commerce.Orders
             order.TotalTax = itemsTax + shippingTax;
         }
 
-        private void TaxItems(List<ITaxable> items, IAddress billingAddress, IAddress shippingAddress, decimal totalOrderDiscounts, string userId)
+        private void TaxItems(List<ITaxable> items, IAddress billingAddress, IAddress shippingAddress, decimal totalOrderDiscounts, string userId, DateTime saleDate)
         {
             var applyVATRules = _app.CurrentStore.Settings.ApplyVATRules;
             var storeId = _app.CurrentStore.Id;
@@ -687,29 +721,8 @@ namespace Hotcakes.Commerce.Orders
             var taxes = orderServices.Taxes;
             var membershipServices = _app.MembershipServices;
 
-            decimal discount = 0;
-            decimal qty = 0;
-
-            if (totalOrderDiscounts != 0)
-            {
-                var itemsCount = items.Count;
-                for (var i = 0; i < itemsCount; i++)
-                {
-                    var item = items[i];
-                    if (item.IsTaxExempt == false && item.TaxSchedule != -1)
-                    {
-                        if (taxSchedules.FindForThisStore(item.TaxSchedule) != null)
-                        {
-                            qty += item.Quantity;
-                        }
-                    }
-                }
-
-                if (qty != 0)
-                {
-                    discount = totalOrderDiscounts / qty;
-                }
-            }
+            var discount = TaxDiscountAllocation.PerUnitOrderDiscount(items, totalOrderDiscounts,
+                scheduleId => taxSchedules.FindForThisStore(scheduleId) != null);
 
             // Cache user lookup if needed
             CustomerAccount user = null;
@@ -718,10 +731,16 @@ namespace Hotcakes.Commerce.Orders
             // Cache schedules to avoid repeated lookups
             var scheduleCache = new Dictionary<int, ITaxSchedule>();
 
+            // The customer's exemption certificates, loaded once when a line first needs them
+            List<TaxExemptionCertificate> certificates = null;
+
             var itemsCount2 = items.Count;
             for (var i = 0; i < itemsCount2; i++)
             {
                 var item = items[i];
+
+                // Forget a certificate recorded by an earlier calculation; it is recorded again below when it applies
+                TaxExemptionResolver.RecordOnLine(item as LineItem, null);
 
                 if (item.IsTaxExempt) continue;
 
@@ -740,9 +759,20 @@ namespace Hotcakes.Commerce.Orders
 
                 if (schedule == null) continue;
 
-                //Get best match by address
-                var taxationAddress = item.IsNonShipping ? billingAddress : shippingAddress;
-                var tax = taxes.FindByAdress(storeId, schedule.TaxScheduleId(), taxationAddress);
+                //Get best match by address, falling back to other known addresses for non-shipping lines
+                var taxationAddress = TaxAddressSelector.Select(item.IsNonShipping, billingAddress, shippingAddress,
+                    () =>
+                    {
+                        if (!userCached)
+                        {
+                            user = membershipServices.Customers.Find(userId);
+                            userCached = true;
+                        }
+                        return TaxAddressSelector.SavedAddresses(user);
+                    });
+                var tax = taxationAddress != null
+                    ? taxes.FindByAdress(storeId, schedule.TaxScheduleId(), taxationAddress)
+                    : null;
 
                 var defaultRate = schedule.TaxScheduleDefaultRate() / 100;
                 var defaultShippingRate = schedule.TaxScheduleDefaultShippingRate() / 100;
@@ -771,6 +801,29 @@ namespace Hotcakes.Commerce.Orders
                         rate = tax.Rate / 100;
 
                         if (tax.ApplyToShipping) shippingRate = tax.ShippingRate / 100;
+
+                        // Record which rate (and jurisdiction) was applied, for jurisdiction reporting.
+                        var lineItem = item as LineItem;
+                        if (lineItem != null) lineItem.SetAppliedTax(tax.Id, tax.JurisdictionCode);
+                    }
+                }
+
+                // A valid certificate covering this schedule removes the line's tax, or keeps only the taxable
+                // share of a multiple points of use certificate. Not applied when the customer is flagged Tax Exempt.
+                if (tax != null && (user == null || !user.TaxExempt) && !string.IsNullOrWhiteSpace(userId))
+                {
+                    if (certificates == null)
+                    {
+                        certificates = membershipServices.TaxExemptionCertificates.FindForCustomer(userId);
+                    }
+
+                    var certificate =
+                        TaxExemptionResolver.Select(certificates, schedule.TaxScheduleId(), saleDate);
+                    if (certificate != null)
+                    {
+                        rate *= certificate.TaxableFraction;
+                        shippingRate *= certificate.TaxableFraction;
+                        TaxExemptionResolver.RecordOnLine(item as LineItem, certificate);
                     }
                 }
 

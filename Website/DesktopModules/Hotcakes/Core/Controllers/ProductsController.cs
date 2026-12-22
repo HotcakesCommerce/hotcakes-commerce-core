@@ -46,9 +46,11 @@ using Hotcakes.Modules.Core.Controllers.Shared;
 using Hotcakes.Modules.Core.Integration;
 using Hotcakes.Modules.Core.Models;
 using Hotcakes.Web.Validation;
+using Newtonsoft.Json;
 
 namespace Hotcakes.Modules.Core.Controllers
 {
+/// <summary>Displays storefront products and validates product purchase selections.</summary>
     [Serializable]
     public class ProductsController : BaseStoreController
     {
@@ -56,14 +58,22 @@ namespace Hotcakes.Modules.Core.Controllers
 
         #region Internal declarations
 
+        /// <summary>Contains product option, price, inventory, and image validation results.</summary>
         public class ProductValidateResponse
         {
+            /// <summary>Gets or sets whether all product validation checks passed.</summary>
             public bool IsValid = true;
+            /// <summary>Gets or sets the medium variant image URL.</summary>
             public string MediumImageUrl = string.Empty;
+            /// <summary>Gets or sets the localized validation message.</summary>
             public string Message = string.Empty;
+            /// <summary>Gets or sets the calculated product prices.</summary>
             public ProductPrices Prices;
+            /// <summary>Gets or sets the selected product SKU.</summary>
             public string Sku = string.Empty;
+            /// <summary>Gets or sets the localized stock message.</summary>
             public string StockMessage = string.Empty;
+            /// <summary>Gets or sets the original variant image URL.</summary>
             public string OriginalImageUrl { get; set; }
         }
 
@@ -78,6 +88,7 @@ namespace Hotcakes.Modules.Core.Controllers
 
         #region Properties
 
+        /// <summary>Gets whether the request is rendered by a concrete-item module.</summary>
         public bool IsConcreteItemModule
         {
             get { return Convert.ToBoolean(RouteData.Values["isConcreteItemModule"]); }
@@ -92,6 +103,9 @@ namespace Hotcakes.Modules.Core.Controllers
 
         #region Public methods
 
+        /// <summary>Displays the product identified by the requested slug.</summary>
+        /// <param name="slug">The product URL slug.</param>
+        /// <returns>The selected product view.</returns>
         // GET: /{*slug}
         public ActionResult Index(string slug)
         {
@@ -111,6 +125,9 @@ namespace Hotcakes.Modules.Core.Controllers
             var viewName = GetViewName(model);
             return View(viewName, model);
         }
+        /// <summary>Processes product selections and adds the product to the cart or wish list.</summary>
+        /// <param name="slug">The product URL slug.</param>
+        /// <returns>The cart redirect or product view with validation feedback.</returns>
 
         // POST: /{*slug}
         [HccHttpPost]
@@ -164,6 +181,9 @@ namespace Hotcakes.Modules.Core.Controllers
             return View(viewName, model);
         }
 
+        /// <summary>Renders a product summary for use as a child action.</summary>
+        /// <param name="product">The product to render.</param>
+        /// <returns>The product summary view or empty content for a missing product.</returns>
         [ChildActionOnly]
         public ActionResult RenderSingleProduct(Product product)
         {
@@ -176,6 +196,8 @@ namespace Hotcakes.Modules.Core.Controllers
             return View("_RenderSingleProduct", model);
         }
 
+        /// <summary>Validates posted product selections, pricing, inventory, and variant imagery.</summary>
+        /// <returns>A serialized <see cref="ProductValidateResponse"/> result.</returns>
         [HccHttpPost]
         public ActionResult Validate()
         {
@@ -441,6 +463,7 @@ namespace Hotcakes.Modules.Core.Controllers
             ViewBag.Avg = CalculateAverageRating(model.LocalProduct.ReviewsApproved);
 
             SetPageMetaData(model.LocalProduct);
+            RenderProductSeoMetadata(model);
             RegisterSocialFunctionality(model);
         }
 
@@ -500,7 +523,6 @@ namespace Hotcakes.Modules.Core.Controllers
 
                 var sb = new StringBuilder();
 
-                sb.AppendFormat(Constants.TAG_CANONICAL, canonicalUrl);
                 sb.AppendFormat(Constants.TAG_OGTITLE, PageTitle);
                 sb.Append(Constants.TAG_OGTYPE);
                 sb.AppendFormat(Constants.TAG_OGURL, ViewBag.CurrentUrl);
@@ -527,6 +549,131 @@ namespace Hotcakes.Modules.Core.Controllers
 
                 RenderToHead("FaceBookMetaTags", sb.ToString());
             }
+        }
+
+        private void RenderProductSeoMetadata(ProductPageViewModel model)
+        {
+            var product = model.LocalProduct;
+            var canonicalUrl = UrlRewriter.BuildUrlForProduct(product);
+
+            RenderToHead("HccCanonical", string.Format(Constants.TAG_CANONICAL, canonicalUrl));
+
+            var productData = new Dictionary<string, object>
+            {
+                {"@context", "https://schema.org"},
+                {"@type", "Product"},
+                {"name", product.ProductName},
+                {"url", canonicalUrl},
+                {"sku", product.Sku}
+            };
+
+            var description = product.MetaDescription;
+            if (string.IsNullOrWhiteSpace(description))
+            {
+                description = Regex.Replace(product.LongDescription ?? string.Empty, "<.*?>", string.Empty).Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(description))
+                productData["description"] = description;
+
+            var images = model.AlternateImageUrls
+                .Select(x => x.MediumlUrl)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct()
+                .ToList();
+            if (images.Count == 0 && !string.IsNullOrWhiteSpace(model.ImageUrls.MediumlUrl))
+                images.Add(model.ImageUrls.MediumlUrl);
+            if (images.Count > 0)
+                productData["image"] = images;
+
+            if (!string.IsNullOrWhiteSpace(model.ManufacturerName))
+            {
+                productData["brand"] = new Dictionary<string, object>
+                {
+                    {"@type", "Brand"},
+                    {"name", model.ManufacturerName}
+                };
+            }
+
+            if (string.IsNullOrWhiteSpace(product.SitePriceOverrideText))
+            {
+                var currency = HccApp.GlobalizationServices.Countries.FindAllForCurrency()
+                    .FirstOrDefault(c => c.CultureCode == HccApp.CurrentStore.Settings.CurrencyCultureCode);
+
+                if (currency != null)
+                {
+                    productData["offers"] = new Dictionary<string, object>
+                    {
+                        {"@type", "Offer"},
+                        {"url", canonicalUrl},
+                        {"price", product.SitePrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)},
+                        {"priceCurrency", currency.IsoAlpha3},
+                        {"availability", model.IsAvailableForSale ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"},
+                        {"itemCondition", "https://schema.org/NewCondition"}
+                    };
+                }
+            }
+
+            var reviews = product.ReviewsApproved ?? new List<ProductReview>();
+            if (reviews.Count > 0)
+            {
+                productData["aggregateRating"] = new Dictionary<string, object>
+                {
+                    {"@type", "AggregateRating"},
+                    {"ratingValue", reviews.Average(x => (int) x.Rating).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)},
+                    {"reviewCount", reviews.Count},
+                    {"bestRating", 5},
+                    {"worstRating", 1}
+                };
+            }
+
+            RenderJsonLd("HccProductStructuredData", productData);
+
+            var breadcrumbItems = new List<Dictionary<string, object>>();
+            AddBreadcrumbItem(breadcrumbItems, 1, ViewBag.StoreName ?? "Home", HccApp.StoreUrl(false, true));
+
+            var categories = HccApp.CatalogServices.FindCategoriesForProduct(product.Bvin);
+            if (categories.Count > 0)
+            {
+                var trail = Category.BuildTrailToRoot(categories[0].Bvin, HccApp.CatalogServices.Categories);
+                if (trail != null)
+                {
+                    foreach (var category in trail)
+                    {
+                        AddBreadcrumbItem(breadcrumbItems, breadcrumbItems.Count + 1, category.Name,
+                            UrlRewriter.BuildUrlForCategory(category));
+                    }
+                }
+            }
+
+            AddBreadcrumbItem(breadcrumbItems, breadcrumbItems.Count + 1, product.ProductName, canonicalUrl);
+            RenderJsonLd("HccProductBreadcrumbStructuredData", new Dictionary<string, object>
+            {
+                {"@context", "https://schema.org"},
+                {"@type", "BreadcrumbList"},
+                {"itemListElement", breadcrumbItems}
+            });
+        }
+
+        private void AddBreadcrumbItem(List<Dictionary<string, object>> items, int position, string name, string url)
+        {
+            items.Add(new Dictionary<string, object>
+            {
+                {"@type", "ListItem"},
+                {"position", position},
+                {"name", name},
+                {"item", url}
+            });
+        }
+
+        private void RenderJsonLd(string key, object data)
+        {
+            var settings = new JsonSerializerSettings
+            {
+                StringEscapeHandling = StringEscapeHandling.EscapeHtml
+            };
+            var json = JsonConvert.SerializeObject(data, settings);
+            RenderToHead(key, "<script type=\"application/ld+json\">" + json + "</script>");
         }
 
         private void SetPageMetaData(Product prod)

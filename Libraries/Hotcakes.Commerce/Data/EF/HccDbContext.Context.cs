@@ -76,6 +76,7 @@ namespace Hotcakes.Commerce.Data.EF
         public DbSet<hcc_MailingList> hcc_MailingList { get; set; }
         public DbSet<hcc_MailingListMember> hcc_MailingListMember { get; set; }
         public DbSet<hcc_ApiKey> hcc_ApiKeys { get; set; }
+        public DbSet<hcc_TaxExemptionCertificate> hcc_TaxExemptionCertificates { get; set; }
         public DbSet<hcc_AuthTokens> hcc_AuthTokens { get; set; }
         public DbSet<hcc_StoresXUsers> hcc_StoresXUsers { get; set; }
         public DbSet<hcc_StoreSettings> hcc_StoreSettings { get; set; }

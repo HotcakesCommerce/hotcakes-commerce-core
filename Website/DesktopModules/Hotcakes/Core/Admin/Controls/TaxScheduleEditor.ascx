@@ -50,6 +50,16 @@
                         </td>
                         <td>
                             <div class="hcFormItem">
+                                <asp:TextBox ID="txtCity" runat="server" MaxLength="100" PlaceHolder="City" />
+                            </div>
+                        </td>
+                        <td>
+                            <div class="hcFormItem">
+                                <asp:TextBox ID="txtJurisdictionCode" runat="server" MaxLength="20" PlaceHolder="Jurisdiction code" />
+                            </div>
+                        </td>
+                        <td>
+                            <div class="hcFormItem">
                                 <asp:TextBox ID="txtRate" runat="server" MaxLength="6" PlaceHolder="Rate (%)" />
                                 <asp:RequiredFieldValidator ID="rfvRate" runat="server" ValidationGroup="NewTaxScheduleRate" ControlToValidate="txtRate" Display="Dynamic" CssClass="hcFormError" />
                                 <asp:CompareValidator ID="cvRate" runat="server" ValidationGroup="NewTaxScheduleRate" ControlToValidate="txtRate" Type="Double" Operator="DataTypeCheck" Display="Dynamic" CssClass="hcFormError" />
@@ -68,7 +78,8 @@
                             </div>
                         </td>
                         <td>
-                            <asp:LinkButton ID="btnNew" resourcekey="btnNew" CssClass="hcIconAdd" runat="server" OnClick="btnNew_Click" ValidationGroup="NewTaxScheduleRate" />
+                            <asp:LinkButton ID="btnNew" CssClass="hcIconAdd" runat="server" OnClick="btnNew_Click" ValidationGroup="NewTaxScheduleRate" />
+                            <asp:LinkButton ID="btnCancelEdit" resourcekey="btnCancelEdit" runat="server" OnClick="btnCancelEdit_Click" CausesValidation="false" Visible="false" />
                         </td>
                     </tr>
                 </table>
@@ -78,6 +89,8 @@
                             <th><%=Localization.GetString("Country") %></th>
                             <th><%=Localization.GetString("Region") %></th>
                             <th><%=Localization.GetString("PostalCode") %></th>
+                            <th><%=Localization.GetString("City") %></th>
+                            <th><%=Localization.GetString("JurisdictionCode") %></th>
                             <th><%=Localization.GetString("Rate") %></th>
                             <th><%=Localization.GetString("ShippingRate") %></th>
                             <th><%=Localization.GetString("AppliesToShipping") %></th>
@@ -97,6 +110,12 @@
                                     <asp:Literal runat="server" ID="litPostalCode" />
                                 </td>
                                 <td>
+                                    <asp:Literal runat="server" ID="litCity" />
+                                </td>
+                                <td>
+                                    <asp:Literal runat="server" ID="litJurisdictionCode" />
+                                </td>
+                                <td>
                                     <asp:Literal runat="server" ID="litRate" />
                                 </td>
                                 <td>
@@ -106,6 +125,7 @@
                                     <asp:Literal runat="server" ID="litApplyToShipping" />
                                 </td>
                                 <td>
+                                    <asp:LinkButton runat="server" ID="btnEdit" CssClass="hcIconEdit" OnCommand="btnEdit_Command" OnPreRender="btnEdit_OnPreRender" CausesValidation="false" />
                                     <asp:LinkButton runat="server" ID="btnDelete" CssClass="hcIconDelete" OnCommand="btnDelete_Command" OnPreRender="btnDelete_OnPreRender" />
                                 </td>
                             </tr>
@@ -113,12 +133,42 @@
                     </asp:Repeater>
                 </table>
             </div>
+
+            <div class="hcFormItem">
+                <label class="hcLabel"><%=Localization.GetString("ImportExportRates") %></label>
+                <asp:LinkButton ID="btnExport" resourcekey="btnExport" CssClass="hcSecondaryAction hcSmall" runat="server" OnClick="btnExport_Click" CausesValidation="false" />
+            </div>
+            <div class="hcFormItem">
+                <asp:Label ID="lblImport" resourcekey="lblImport" AssociatedControlID="txtImport" runat="server" CssClass="hcLabel" />
+                <asp:TextBox ID="txtImport" runat="server" TextMode="MultiLine" Rows="6" />
+            </div>
+            <div class="hcFormItem">
+                <asp:RadioButtonList ID="rblImportMode" runat="server" RepeatDirection="Horizontal" ClientIDMode="Static" />
+            </div>
+            <div class="hcFormItem">
+                <asp:LinkButton ID="btnPreviewImport" resourcekey="btnPreviewImport" CssClass="hcSecondaryAction hcSmall" runat="server" OnClick="btnPreviewImport_Click" CausesValidation="false" />
+                <asp:LinkButton ID="btnImport" resourcekey="btnImport" CssClass="hcSecondaryAction hcSmall" runat="server" OnClick="btnImport_Click" CausesValidation="false" Enabled="false" OnClientClick="return hcConfirmTaxRateImport();" />
+            </div>
+            <div class="hcFormItem">
+                <asp:Literal ID="litImportSummary" runat="server" />
+                <asp:BulletedList ID="blImportErrors" runat="server" CssClass="hcFormError" />
+            </div>
             <script type="text/javascript">
                 function ResetScheduleID(TaxScheduleId) {
                     $("#hdnTaxScheduleId").val(TaxScheduleId);
                     $("#btnHdnClick").click();
                 }
+
+                function hcConfirmTaxRateImport() {
+                    if ($("#rblImportMode input:checked").val() === "replace") {
+                        return confirm(<%=System.Web.HttpUtility.JavaScriptStringEncode(Localization.GetString("ConfirmReplace"), true) %>);
+                    }
+                    return true;
+                }
             </script>
         </ContentTemplate>
+        <Triggers>
+            <asp:PostBackTrigger ControlID="btnExport" />
+        </Triggers>
     </asp:UpdatePanel>
 </div>

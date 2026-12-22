@@ -23,6 +23,8 @@ namespace Hotcakes.Commerce.Data.EF
         public decimal Rate { get; set; }
         public bool ApplyToShipping { get; set; }
         public decimal ShippingRate { get; set; }
+        public string City { get; set; }
+        public string JurisdictionCode { get; set; }
     
         public virtual hcc_Stores hcc_Stores { get; set; }
         public virtual hcc_TaxSchedules hcc_TaxSchedules { get; set; }

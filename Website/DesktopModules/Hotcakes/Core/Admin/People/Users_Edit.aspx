@@ -84,6 +84,64 @@
                 <asp:DropDownList ID="PricingGroupDropDownList" runat="server" />
             </div>
         </div>
+
+        <div class="hcForm" runat="server" id="pnlTaxCertificates" visible="False">
+            <h2><%=Localization.GetString("TaxExemptionCertificates") %></h2>
+            <div class="hcFormItem">
+                <asp:Label ID="lblTaxCertificatesHelp" resourcekey="TaxExemptionCertificatesHelp" CssClass="hcInfoLabel" runat="server" />
+                <asp:GridView ID="gvTaxCertificates" runat="server" AutoGenerateColumns="False" CssClass="hcGrid" DataKeyNames="Id"
+                    OnRowDataBound="gvTaxCertificates_RowDataBound" OnRowDeleting="gvTaxCertificates_RowDeleting">
+                    <HeaderStyle CssClass="hcGridHeader" />
+                    <RowStyle CssClass="hcGridRow" />
+                    <Columns>
+                        <asp:TemplateField><ItemTemplate><asp:Literal ID="litCertType" runat="server" /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField><ItemTemplate><asp:Literal ID="litCertNumber" runat="server" /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField><ItemTemplate><asp:Literal ID="litCertDates" runat="server" /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField><ItemTemplate><asp:Literal ID="litCertScope" runat="server" /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField><ItemTemplate><asp:Literal ID="litCertTaxable" runat="server" /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField>
+                            <ItemStyle HorizontalAlign="Center" />
+                            <ItemTemplate>
+                                <asp:LinkButton ID="btnDeleteCertificate" runat="server" CssClass="hcIconDelete" CommandName="Delete" CausesValidation="false" />
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                    </Columns>
+                    <EmptyDataTemplate>
+                        <%=Localization.GetString("NoTaxExemptionCertificates") %>
+                    </EmptyDataTemplate>
+                </asp:GridView>
+            </div>
+            <div class="hcFormItem hcFormItem50p">
+                <label class="hcLabel"><%=Localization.GetString("CertificateType") %></label>
+                <asp:DropDownList ID="ddlCertificateType" runat="server" />
+            </div>
+            <div class="hcFormItem hcFormItem50p">
+                <label class="hcLabel"><%=Localization.GetString("CertificateNumber") %></label>
+                <asp:TextBox ID="txtCertificateNumber" runat="server" MaxLength="100" />
+                <asp:RequiredFieldValidator ID="rfvCertificateNumber" resourcekey="rfvCertificateNumber" CssClass="hcFormError" runat="server"
+                    ControlToValidate="txtCertificateNumber" Display="Dynamic" ValidationGroup="TaxCertificate" />
+            </div>
+            <div class="hcFormItem hcFormItem50p">
+                <label class="hcLabel"><%=Localization.GetString("CertificateIssueDate") %></label>
+                <asp:TextBox ID="txtCertificateIssueDate" runat="server" TextMode="Date" />
+            </div>
+            <div class="hcFormItem hcFormItem50p">
+                <label class="hcLabel"><%=Localization.GetString("CertificateExpirationDate") %></label>
+                <asp:TextBox ID="txtCertificateExpirationDate" runat="server" TextMode="Date" />
+            </div>
+            <div class="hcFormItem hcFormItem50p">
+                <label class="hcLabel"><%=Localization.GetString("CertificateTaxablePercent") %></label>
+                <asp:TextBox ID="txtCertificateTaxablePercent" runat="server" MaxLength="8" />
+            </div>
+            <div class="hcFormItem" runat="server" id="divCertificateSchedules">
+                <label class="hcLabel"><%=Localization.GetString("CertificateTaxSchedules") %></label>
+                <asp:CheckBoxList ID="cblCertificateSchedules" runat="server" RepeatColumns="2" />
+            </div>
+            <div class="hcFormItem">
+                <asp:LinkButton ID="btnAddCertificate" runat="server" resourcekey="AddCertificate" CssClass="hcSecondaryAction hcSmall"
+                    ValidationGroup="TaxCertificate" OnClick="btnAddCertificate_Click" />
+            </div>
+        </div>
     </div>
 
     <div class="hcColumnRight hcLeftBorder" style="width: 49%" runat="server" id="colCustomerHistory" visible="False">

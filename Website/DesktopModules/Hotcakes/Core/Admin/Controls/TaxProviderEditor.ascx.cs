@@ -38,6 +38,12 @@ namespace Hotcakes.Modules.Core.Admin.Controls
         {
             Visible = true;
             var provider = TaxProviders.Find(providerID, HccApp.CurrentStore);
+            if (provider == null)
+            {
+                msg.ShowError(Localization.GetString("TaxProviderEditorError"));
+                return;
+            }
+
             Editor = HccPartController.LoadTaxProviderEditor(provider.ProviderName, Page) as HccTaxProviderPart;
 
             if (Editor != null)

@@ -1,8 +1,9 @@
 # GitHub Copilot Instructions
 
-Follow the repository-wide standards in `AGENTS.md`. Inspect that file and the
-nearest comparable implementation before suggesting, reviewing, or changing
-code.
+Follow the repository-wide standards in `AGENTS.md` and the canonical AI
+contract in `Assets/Documentation/AI-Development-Contract.md`. Inspect those
+files and the nearest comparable implementation before suggesting, reviewing,
+or changing code.
 
 ## Repository Context
 
@@ -10,9 +11,9 @@ code.
   module, commerce libraries, extension-provider projects, view sets, developer
   samples, tests, and packaging infrastructure.
 - The supported CMS baseline is DNN Platform 9.13.0.
-- Production projects target .NET Framework 4.8. Existing test projects
-  currently target .NET Framework 4.7.2 and must not be retargeted unless the
-  task explicitly includes them.
+- Production projects and the `Hotcakes.Commerce.Tests` project target .NET
+  Framework 4.8. Tests that use Microsoft Fakes compile only when Visual Studio
+  Enterprise (Fakes) is installed.
 - Use Visual Studio 2022 MSBuild-compatible tooling. Do not assume a particular
   Visual Studio edition.
 - Preserve the existing C# style of the affected project and neighboring files.

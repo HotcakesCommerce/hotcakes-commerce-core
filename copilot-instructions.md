@@ -1,6 +1,7 @@
 # Copilot Instruction Pointer
 
-The canonical repository instructions are in `AGENTS.md`.
+The canonical repository instructions are in `AGENTS.md`. AI-assisted work
+must also follow `Assets/Documentation/AI-Development-Contract.md`.
 
 GitHub Copilot repository-wide instructions are in
 `.github/copilot-instructions.md`. Read and follow both files before suggesting,

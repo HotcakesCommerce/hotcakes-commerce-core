@@ -159,4 +159,37 @@
   <data name="TotalTax.Text" xml:space="preserve">
     <value>Total Tax</value>
   </data>
+  <data name="TaxByJurisdiction.Text" xml:space="preserve">
+    <value>Tax by Jurisdiction and Schedule</value>
+  </data>
+  <data name="TaxByJurisdictionHelp.Text" xml:space="preserve">
+    <value>Line item sales and tax for completed and ready-for-shipping orders, grouped by tax schedule and the jurisdiction code of the native tax rate that was applied. Orders placed before this report was added, or taxed by a tax provider, have no jurisdiction code.</value>
+  </data>
+  <data name="DownloadJurisdictionReport.Text" xml:space="preserve">
+    <value>Download Jurisdiction Report</value>
+  </data>
+  <data name="TaxSchedule.Text" xml:space="preserve">
+    <value>Tax Schedule</value>
+  </data>
+  <data name="JurisdictionCode.Text" xml:space="preserve">
+    <value>Jurisdiction Code</value>
+  </data>
+  <data name="TaxableSales.Text" xml:space="preserve">
+    <value>Taxable Sales</value>
+  </data>
+  <data name="NontaxableSales.Text" xml:space="preserve">
+    <value>Nontaxable Sales</value>
+  </data>
+  <data name="TaxCollected.Text" xml:space="preserve">
+    <value>Tax Collected</value>
+  </data>
+  <data name="LineCount.Text" xml:space="preserve">
+    <value>Line Items</value>
+  </data>
+  <data name="NoTaxSchedule.Text" xml:space="preserve">
+    <value>(no tax schedule)</value>
+  </data>
+  <data name="NoJurisdiction.Text" xml:space="preserve">
+    <value>(none)</value>
+  </data>
 </root>

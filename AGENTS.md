@@ -4,6 +4,8 @@
 
 This file defines repository-wide instructions for autonomous coding agents working on the Hotcakes Commerce solution, including its DNN module, commerce libraries, extension providers, view sets, developer samples, tests, and packaging infrastructure.
 
+AI-assisted work must also follow the canonical provider-neutral contract in `Assets/Documentation/AI-Development-Contract.md`.
+
 Agents must follow these standards for analysis, implementation, review, testing, patch preparation, and delivery.
 
 ## Agent Operating Rules
@@ -75,7 +77,7 @@ Unless the repository proves otherwise, assume:
 
 - DNN Platform 9.13.0
 - .NET Framework 4.8 for production projects
-- .NET Framework 4.7.2 for existing test projects unless their upgrade is explicitly requested
+- .NET Framework 4.8 for the `Hotcakes.Commerce.Tests` project (retargeted from 4.7.2 in #613)
 - Microsoft SQL Server
 - Visual Studio 2022-compatible MSBuild tooling
 - IIS-hosted deployment
@@ -697,7 +699,7 @@ Do not change package versions solely to register a scheduler unless requested.
 
 Validation must be proportionate to the requested change and the risks it introduces. The lists below are a review matrix, not a requirement to execute every item for every change. State exactly which checks were applicable, which were performed, and which require a configured DNN/IIS/SQL environment.
 
-Existing test projects use Visual Studio QualityTools/MSTest-era infrastructure and currently target .NET Framework 4.7.2. Match the affected test project. Do not introduce NUnit, Moq, or another test framework without explicit approval.
+Existing test projects use Visual Studio QualityTools/MSTest-era infrastructure and target .NET Framework 4.8. Tests that use Microsoft Fakes (shims) compile only when Visual Studio Enterprise is installed (`HccUseFakes`); prefer tests that do not need Fakes. The project is not part of `Hotcakes.sln`: build it directly and run it with `vstest.console.exe`. Match the affected test project. Do not introduce NUnit, Moq, or another test framework without explicit approval.
 
 When applicable, review or test:
 
