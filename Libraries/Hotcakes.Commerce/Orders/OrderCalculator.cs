@@ -640,6 +640,8 @@ namespace Hotcakes.Commerce.Orders
         {
             // Certificates hold store calendar dates: a cart is sold now, a placed order when it was placed
             var saleTimeUtc = order.IsPlaced && order.TimeOfOrderUtc != DateTime.MinValue ? order.TimeOfOrderUtc : DateTime.UtcNow;
+            if (saleTimeUtc.Kind == DateTimeKind.Local) saleTimeUtc = saleTimeUtc.ToUniversalTime();
+            else if (saleTimeUtc.Kind == DateTimeKind.Unspecified) saleTimeUtc = DateTime.SpecifyKind(saleTimeUtc, DateTimeKind.Utc);
             var saleDate = DateHelper.ConvertUtcToStoreTime(_app.CurrentStore, saleTimeUtc).Date;
             TaxItems(order.ItemsAsITaxable(), order.BillingAddress, order.ShippingAddress, order.TotalOrderDiscounts, order.UserID, saleDate);
 
