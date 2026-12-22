@@ -97,6 +97,21 @@
           <Property Name="StoreId" Type="bigint" Nullable="false" />
           <Property Name="ApiKey" Type="nvarchar" MaxLength="100" Nullable="false" />
         </EntityType>
+        <EntityType Name="hcc_TaxExemptionCertificates">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="bigint" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="StoreId" Type="bigint" Nullable="false" />
+          <Property Name="UserId" Type="nvarchar" MaxLength="50" Nullable="false" />
+          <Property Name="CertificateType" Type="int" Nullable="false" />
+          <Property Name="CertificateNumber" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="IssueDateUtc" Type="datetime" />
+          <Property Name="ExpirationDateUtc" Type="datetime" />
+          <Property Name="TaxScheduleIds" Type="nvarchar" MaxLength="1000" Nullable="false" />
+          <Property Name="TaxablePercent" Type="decimal" Precision="18" Scale="4" />
+          <Property Name="LastUpdatedUtc" Type="datetime" Nullable="false" />
+        </EntityType>
         <EntityType Name="hcc_Audit">
           <Key>
             <PropertyRef Name="Id" />
@@ -2200,6 +2215,7 @@
           <EntitySet Name="hcc_AffiliateReferral" EntityType="Self.hcc_AffiliateReferral" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="hcc_AnalyticsEvents" EntityType="Self.hcc_AnalyticsEvents" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="hcc_ApiKeys" EntityType="Self.hcc_ApiKeys" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="hcc_TaxExemptionCertificates" EntityType="Self.hcc_TaxExemptionCertificates" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="hcc_Audit" EntityType="Self.hcc_Audit" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="hcc_AuthTokens" EntityType="Self.hcc_AuthTokens" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="hcc_BundledProducts" EntityType="Self.hcc_BundledProducts" Schema="dbo" store:Type="Tables" />
@@ -2661,6 +2677,7 @@
             <End Role="hcc_MailingListMember" EntitySet="hcc_MailingListMember" />
           </AssociationSet>
           <EntitySet Name="hcc_ApiKeys" EntityType="EfModels.hcc_ApiKey" />
+          <EntitySet Name="hcc_TaxExemptionCertificates" EntityType="EfModels.hcc_TaxExemptionCertificate" />
           <EntitySet Name="hcc_AuthTokens" EntityType="EfModels.hcc_AuthTokens" />
           <AssociationSet Name="FK_hcc_AuthTokens_hcc_UserAccounts" Association="EfModels.FK_hcc_AuthTokens_hcc_UserAccounts">
             <End Role="hcc_UserAccounts" EntitySet="hcc_UserAccounts" />
@@ -3908,6 +3925,21 @@
           <Property Type="Int64" Name="Id" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Type="Int64" Name="StoreId" Nullable="false" />
           <Property Type="String" Name="ApiKey1" Nullable="false" MaxLength="100" FixedLength="false" Unicode="true" />
+        </EntityType>
+        <EntityType Name="hcc_TaxExemptionCertificate">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Type="Int64" Name="Id" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
+          <Property Type="Int64" Name="StoreId" Nullable="false" />
+          <Property Type="String" Name="UserId" Nullable="false" MaxLength="50" FixedLength="false" Unicode="true" />
+          <Property Type="Int32" Name="CertificateType" Nullable="false" />
+          <Property Type="String" Name="CertificateNumber" Nullable="false" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Type="DateTime" Name="IssueDateUtc" Precision="3" />
+          <Property Type="DateTime" Name="ExpirationDateUtc" Precision="3" />
+          <Property Type="String" Name="TaxScheduleIds" Nullable="false" MaxLength="1000" FixedLength="false" Unicode="true" />
+          <Property Type="Decimal" Name="TaxablePercent" Precision="18" Scale="4" />
+          <Property Type="DateTime" Name="LastUpdatedUtc" Nullable="false" Precision="3" />
         </EntityType>
         <EntityType Name="hcc_AuthTokens">
           <Key>
@@ -5951,6 +5983,22 @@
                 <ScalarProperty Name="ApiKey1" ColumnName="ApiKey" />
                 <ScalarProperty Name="StoreId" ColumnName="StoreId" />
                 <ScalarProperty Name="Id" ColumnName="Id" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="hcc_TaxExemptionCertificates">
+            <EntityTypeMapping TypeName="EfModels.hcc_TaxExemptionCertificate">
+              <MappingFragment StoreEntitySet="hcc_TaxExemptionCertificates">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="StoreId" ColumnName="StoreId" />
+                <ScalarProperty Name="UserId" ColumnName="UserId" />
+                <ScalarProperty Name="CertificateType" ColumnName="CertificateType" />
+                <ScalarProperty Name="CertificateNumber" ColumnName="CertificateNumber" />
+                <ScalarProperty Name="IssueDateUtc" ColumnName="IssueDateUtc" />
+                <ScalarProperty Name="ExpirationDateUtc" ColumnName="ExpirationDateUtc" />
+                <ScalarProperty Name="TaxScheduleIds" ColumnName="TaxScheduleIds" />
+                <ScalarProperty Name="TaxablePercent" ColumnName="TaxablePercent" />
+                <ScalarProperty Name="LastUpdatedUtc" ColumnName="LastUpdatedUtc" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>

@@ -29,6 +29,7 @@ using System.Collections.Generic;
 using Hotcakes.Commerce.Catalog;
 using Hotcakes.Commerce.Contacts;
 using Hotcakes.Commerce.Data;
+using Hotcakes.Commerce.Taxes;
 
 namespace Hotcakes.Commerce.Membership
 {
@@ -44,10 +45,14 @@ namespace Hotcakes.Commerce.Membership
             : base(context)
         {
             UserQuestions = Factory.CreateRepo<UserQuestionRepository>(Context);
+            TaxExemptionCertificates = Factory.CreateRepo<TaxExemptionCertificateRepository>(Context);
         }
 
         /// <summary>Gets the repository for membership-related user questions.</summary>
         public UserQuestionRepository UserQuestions { get; protected set; }
+
+        /// <summary>Gets the repository for customers' tax exemption certificates in the current store.</summary>
+        public TaxExemptionCertificateRepository TaxExemptionCertificates { get; protected set; }
 
         /// <summary>Gets or sets the customer-account repository used by this service.</summary>
         public ICustomerAccountRepository Customers { get; protected set; }
@@ -196,7 +201,10 @@ namespace Hotcakes.Commerce.Membership
             var all = Customers.FindAll();
             foreach (var a in all)
             {
-                Customers.Delete(a.Bvin);
+                if (Customers.Delete(a.Bvin))
+                {
+                    TaxExemptionCertificates.DeleteForCustomer(a.Bvin);
+                }
             }
             return true;
         }

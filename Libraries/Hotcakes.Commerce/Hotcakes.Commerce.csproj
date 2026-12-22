@@ -262,6 +262,9 @@
     <Compile Include="Data\EF\hcc_ApiKey.cs">
       <DependentUpon>HccDbContext.tt</DependentUpon>
     </Compile>
+    <Compile Include="Data\EF\hcc_TaxExemptionCertificate.cs">
+      <DependentUpon>HccDbContext.tt</DependentUpon>
+    </Compile>
     <Compile Include="Data\EF\hcc_Audit.cs">
       <DependentUpon>HccDbContext.tt</DependentUpon>
     </Compile>
@@ -1007,6 +1010,9 @@
     <Compile Include="Taxes\TaxRepository.cs" />
     <Compile Include="Taxes\TaxSchedule.cs" />
     <Compile Include="Taxes\TaxScheduleRepository.cs" />
+    <Compile Include="Taxes\TaxExemptionCertificate.cs" />
+    <Compile Include="Taxes\TaxExemptionCertificateRepository.cs" />
+    <Compile Include="Taxes\TaxExemptionResolver.cs" />
     <Compile Include="Orders\OrderService.cs" />
     <Compile Include="Urls\IHccUrlResolver.cs" />
     <Compile Include="Factory.cs" />

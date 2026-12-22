@@ -172,6 +172,7 @@
     <Compile Include="Taxes\TaxJurisdictionReportTest.cs" />
     <Compile Include="Taxes\TaxProvidersTest.cs" />
     <Compile Include="Taxes\TaxRateMatchingTest.cs" />
+    <Compile Include="Taxes\TaxExemptionCertificateTest.cs" />
     <Compile Include="TestHccFactory.cs" />
     <Compile Include="Workflow\WorkflowTest.cs" />
   </ItemGroup>

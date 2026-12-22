@@ -90,7 +90,10 @@ namespace Hotcakes.Modules.Core.Admin.People
             e.Cancel = true;
 
             var customerId = (string) gvCustomers.DataKeys[e.RowIndex].Value;
-            HccApp.MembershipServices.Customers.Delete(customerId);
+            if (HccApp.MembershipServices.Customers.Delete(customerId))
+            {
+                HccApp.MembershipServices.TaxExemptionCertificates.DeleteForCustomer(customerId);
+            }
 
             LoadUsers();
         }
