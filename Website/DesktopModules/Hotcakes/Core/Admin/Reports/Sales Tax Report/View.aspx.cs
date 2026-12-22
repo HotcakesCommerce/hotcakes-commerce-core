@@ -230,12 +230,21 @@ namespace Hotcakes.Modules.Core.Admin.Reports.Sales_Tax_Report
             var reported = orders.Where(IsReportedOrder).ToList();
             if (reported.Count == 0) return new List<TaxJurisdictionReportLine>();
 
-            var items = HccApp.OrderServices.Orders.FindLineItemsForOrders(reported);
+            var itemsByOrder = HccApp.OrderServices.Orders.FindLineItemsForOrders(reported)
+                .GroupBy(i => i.OrderBvin, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
             var scheduleNames = HccApp.OrderServices.TaxSchedules.FindAll(HccApp.CurrentStore.Id)
                 .GroupBy(s => s.Id)
                 .ToDictionary(g => g.Key, g => g.First().Name);
 
-            return TaxJurisdictionReport.Build(items, HccApp.CurrentStore.Settings.ApplyVATRules,
+            var reportOrders = reported.Select(o => new TaxReportOrder
+            {
+                TotalOrderDiscounts = o.TotalOrderDiscounts,
+                IsRecurring = o.IsRecurring,
+                Items = itemsByOrder.ContainsKey(o.bvin) ? itemsByOrder[o.bvin] : new List<LineItem>()
+            });
+
+            return TaxJurisdictionReport.Build(reportOrders, HccApp.CurrentStore.Settings.ApplyVATRules,
                 id => scheduleNames.ContainsKey(id) ? scheduleNames[id] : null);
         }
 

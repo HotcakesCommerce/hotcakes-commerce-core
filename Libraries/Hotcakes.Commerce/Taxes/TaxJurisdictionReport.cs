@@ -49,10 +49,10 @@ namespace Hotcakes.Commerce.Taxes
         /// </summary>
         public string JurisdictionCode { get; set; }
 
-        /// <summary>Gets or sets the sales, net of tax, of lines that had tax collected.</summary>
+        /// <summary>Gets or sets the sales, net of tax and order discounts, of lines that had tax collected.</summary>
         public decimal TaxableSales { get; set; }
 
-        /// <summary>Gets or sets the sales, net of tax, of lines that had no tax collected.</summary>
+        /// <summary>Gets or sets the sales, net of tax and order discounts, of lines that had no tax collected.</summary>
         public decimal NontaxableSales { get; set; }
 
         /// <summary>Gets or sets the tax collected on the grouped lines (excluding shipping tax).</summary>
@@ -62,6 +62,28 @@ namespace Hotcakes.Commerce.Taxes
         public int LineCount { get; set; }
     }
 
+    /// <summary>The order values the tax report needs: its line items and its order-level discounts.</summary>
+    public class TaxReportOrder
+    {
+        /// <summary>Initializes an order with no items.</summary>
+        public TaxReportOrder()
+        {
+            Items = new List<LineItem>();
+        }
+
+        /// <summary>Gets or sets the order's total order-level discounts (usually negative).</summary>
+        public decimal TotalOrderDiscounts { get; set; }
+
+        /// <summary>
+        ///     Gets or sets whether the order is recurring. Recurring orders already have order discounts spread into
+        ///     their line totals.
+        /// </summary>
+        public bool IsRecurring { get; set; }
+
+        /// <summary>Gets or sets the order's line items.</summary>
+        public List<LineItem> Items { get; set; }
+    }
+
     /// <summary>
     ///     Builds the tax report that groups line items by tax schedule and applied jurisdiction code, so merchants
     ///     can map each row to a line of their tax return.
@@ -69,49 +91,45 @@ namespace Hotcakes.Commerce.Taxes
     public static class TaxJurisdictionReport
     {
         /// <summary>
-        ///     Groups line items by tax schedule and jurisdiction code, ordered by schedule name and then jurisdiction.
+        ///     Groups the orders' line items by tax schedule and jurisdiction code, ordered by schedule name and then
+        ///     jurisdiction.
         /// </summary>
-        /// <param name="items">The line items of the orders to report on; <see langword="null" /> gives an empty report.</param>
+        /// <param name="orders">The orders to report on; <see langword="null" /> gives an empty report.</param>
         /// <param name="isVat">
         ///     <see langword="true" /> when the store applies VAT rules, so line totals include tax and sales are
         ///     reported net of it.
         /// </param>
-        /// <param name="getScheduleName">Returns a schedule's name by id, or <see langword="null" /> when unknown.</param>
+        /// <param name="getScheduleName">
+        ///     Returns a schedule's name by id, or <see langword="null" /> when the schedule does not exist in the
+        ///     store.
+        /// </param>
         /// <returns>The report rows.</returns>
-        public static List<TaxJurisdictionReportLine> Build(IEnumerable<LineItem> items, bool isVat,
+        /// <remarks>
+        ///     Sales are net of order-level discounts, spread over lines as native tax calculation spreads them
+        ///     (<see cref="TaxDiscountAllocation" />), so taxable sales match the amounts tax was calculated on.
+        /// </remarks>
+        public static List<TaxJurisdictionReportLine> Build(IEnumerable<TaxReportOrder> orders, bool isVat,
             Func<long, string> getScheduleName)
         {
             var rows = new Dictionary<string, TaxJurisdictionReportLine>(StringComparer.Ordinal);
-            if (items == null) return new List<TaxJurisdictionReportLine>();
+            if (orders == null) return new List<TaxJurisdictionReportLine>();
 
-            foreach (var item in items)
+            Func<long, bool> scheduleExists = id => getScheduleName != null && getScheduleName(id) != null;
+
+            foreach (var order in orders)
             {
-                if (item == null) continue;
+                if (order == null || order.Items == null) continue;
 
-                var jurisdiction = (item.TaxJurisdictionCode ?? string.Empty).Trim().ToUpperInvariant();
-                var key = item.TaxSchedule + "|" + jurisdiction;
+                var perUnitDiscount = order.IsRecurring
+                    ? 0m
+                    : TaxDiscountAllocation.PerUnitOrderDiscount(order.Items, order.TotalOrderDiscounts,
+                        scheduleExists);
 
-                TaxJurisdictionReportLine row;
-                if (!rows.TryGetValue(key, out row))
+                foreach (var item in order.Items)
                 {
-                    row = new TaxJurisdictionReportLine
-                    {
-                        TaxScheduleId = item.TaxSchedule,
-                        TaxScheduleName = (getScheduleName != null ? getScheduleName(item.TaxSchedule) : null) ??
-                                          string.Empty,
-                        JurisdictionCode = jurisdiction
-                    };
-                    rows.Add(key, row);
+                    if (item == null) continue;
+                    AddLine(rows, item, isVat, perUnitDiscount, scheduleExists, getScheduleName);
                 }
-
-                var sales = isVat ? item.LineTotal - item.TaxPortion : item.LineTotal;
-                if (item.TaxPortion != 0)
-                    row.TaxableSales += sales;
-                else
-                    row.NontaxableSales += sales;
-
-                row.TaxCollected += item.TaxPortion;
-                row.LineCount++;
             }
 
             return rows.Values
@@ -119,6 +137,38 @@ namespace Hotcakes.Commerce.Taxes
                 .ThenBy(r => r.TaxScheduleId)
                 .ThenBy(r => r.JurisdictionCode, StringComparer.Ordinal)
                 .ToList();
+        }
+
+        private static void AddLine(Dictionary<string, TaxJurisdictionReportLine> rows, LineItem item, bool isVat,
+            decimal perUnitDiscount, Func<long, bool> scheduleExists, Func<long, string> getScheduleName)
+        {
+            var jurisdiction = (item.TaxJurisdictionCode ?? string.Empty).Trim().ToUpperInvariant();
+            var key = item.TaxSchedule + "|" + jurisdiction;
+
+            TaxJurisdictionReportLine row;
+            if (!rows.TryGetValue(key, out row))
+            {
+                row = new TaxJurisdictionReportLine
+                {
+                    TaxScheduleId = item.TaxSchedule,
+                    TaxScheduleName = (getScheduleName != null ? getScheduleName(item.TaxSchedule) : null) ??
+                                      string.Empty,
+                    JurisdictionCode = jurisdiction
+                };
+                rows.Add(key, row);
+            }
+
+            var sales = isVat ? item.LineTotal - item.TaxPortion : item.LineTotal;
+            if (TaxDiscountAllocation.SharesOrderDiscount(item, scheduleExists))
+                sales += item.Quantity * perUnitDiscount;
+
+            if (item.TaxPortion != 0)
+                row.TaxableSales += sales;
+            else
+                row.NontaxableSales += sales;
+
+            row.TaxCollected += item.TaxPortion;
+            row.LineCount++;
         }
     }
 }

@@ -62,7 +62,111 @@ namespace Hotcakes.Commerce.Tests.Taxes
 
         private static List<TaxJurisdictionReportLine> Build(IEnumerable<LineItem> items, bool isVat = false)
         {
-            return TaxJurisdictionReport.Build(items, isVat, id => Schedules.ContainsKey(id) ? Schedules[id] : null);
+            return BuildOrders(new[] {new TaxReportOrder {Items = items.ToList()}}, isVat);
+        }
+
+        private static List<TaxJurisdictionReportLine> BuildOrders(IEnumerable<TaxReportOrder> orders,
+            bool isVat = false)
+        {
+            return TaxJurisdictionReport.Build(orders, isVat, id => Schedules.ContainsKey(id) ? Schedules[id] : null);
+        }
+
+        /// <summary>
+        ///     Taxable sales are net of order-level discounts, spread per unit like the tax calculation:
+        ///     a $100 item with a $20 order coupon and $8 tax reports $80 of taxable sales.
+        /// </summary>
+        [TestMethod]
+        public void Build_SubtractsOrderDiscountsLikeTheTaxCalculation()
+        {
+            var order = new TaxReportOrder
+            {
+                TotalOrderDiscounts = -20m,
+                Items = new List<LineItem> {Line(1, "BELL", 100m, 8m)}
+            };
+
+            var report = BuildOrders(new[] {order});
+
+            Assert.AreEqual(80m, report[0].TaxableSales);
+            Assert.AreEqual(8m, report[0].TaxCollected);
+        }
+
+        /// <summary>
+        ///     The discount is spread by quantity over lines that share it; exempt lines and lines without a store
+        ///     schedule keep their full total.
+        /// </summary>
+        [TestMethod]
+        public void Build_SpreadsOrderDiscountOnlyOverSharingLines()
+        {
+            var twoUnits = Line(1, "BELL", 60m, 4.5m);
+            twoUnits.Quantity = 2;
+            var exempt = Line(3, "", 50m, 0m, null);
+            exempt.IsTaxExempt = true;
+            var noSchedule = Line(99, "", 40m, 0m, null);
+            var order = new TaxReportOrder
+            {
+                TotalOrderDiscounts = -30m,
+                Items = new List<LineItem> {twoUnits, Line(2, "BELL", 30m, 2m), exempt, noSchedule}
+            };
+
+            var report = BuildOrders(new[] {order});
+
+            Assert.AreEqual(40m, report.Single(r => r.TaxScheduleId == 1).TaxableSales);
+            Assert.AreEqual(20m, report.Single(r => r.TaxScheduleId == 2).TaxableSales);
+            Assert.AreEqual(50m, report.Single(r => r.TaxScheduleId == 3).NontaxableSales);
+            Assert.AreEqual(40m, report.Single(r => r.TaxScheduleId == 99).NontaxableSales);
+        }
+
+        /// <summary>Recurring orders already have order discounts in their line totals, so none is subtracted.</summary>
+        [TestMethod]
+        public void Build_DoesNotSubtractDiscountTwiceForRecurringOrders()
+        {
+            var order = new TaxReportOrder
+            {
+                TotalOrderDiscounts = -20m,
+                IsRecurring = true,
+                Items = new List<LineItem> {Line(1, "BELL", 80m, 8m)}
+            };
+
+            Assert.AreEqual(80m, BuildOrders(new[] {order})[0].TaxableSales);
+        }
+
+        /// <summary>The shared per-unit discount matches the tax calculation's rule.</summary>
+        [TestMethod]
+        public void PerUnitOrderDiscount_CountsOnlySharingQuantity()
+        {
+            var a = Line(1, "", 10m, 0m, null);
+            a.Quantity = 3;
+            var exempt = Line(1, "", 10m, 0m, null);
+            exempt.IsTaxExempt = true;
+            var none = Line(-1, "", 10m, 0m, null);
+
+            var perUnit = TaxDiscountAllocation.PerUnitOrderDiscount(new ITaxable[] {a, exempt, none}, -6m,
+                id => id == 1);
+
+            Assert.AreEqual(-2m, perUnit);
+            Assert.AreEqual(0m, TaxDiscountAllocation.PerUnitOrderDiscount(new ITaxable[] {a}, 0m, id => true));
+            Assert.AreEqual(0m, TaxDiscountAllocation.PerUnitOrderDiscount(new ITaxable[] {exempt}, -6m, id => true));
+        }
+
+        /// <summary>
+        ///     Rebuilding an order's lines from a DTO that omits the applied tax (an older API client) keeps the
+        ///     values recorded on the existing lines with the same id.
+        /// </summary>
+        [TestMethod]
+        public void Order_FromDtoKeepsAppliedTaxOfExistingLinesWhenOmitted()
+        {
+            var order = new Order();
+            var existing = new LineItem {Id = 7};
+            existing.SetAppliedTax(42, "BELL");
+            order.Items.Add(existing);
+
+            var dto = new OrderDTO {Items = new List<LineItemDTO> {new LineItemDTO {Id = 7}, new LineItemDTO {Id = 8}}};
+            order.FromDTO(dto);
+
+            Assert.AreEqual(42L, order.Items[0].AppliedTaxId);
+            Assert.AreEqual("BELL", order.Items[0].TaxJurisdictionCode);
+            Assert.IsNull(order.Items[1].AppliedTaxId);
+            Assert.AreEqual(string.Empty, order.Items[1].TaxJurisdictionCode);
         }
 
         /// <summary>Lines are grouped by tax schedule and jurisdiction code.</summary>
@@ -164,7 +268,7 @@ namespace Hotcakes.Commerce.Tests.Taxes
             Assert.AreEqual(99, report[0].TaxScheduleId);
             Assert.AreEqual(string.Empty, report[0].TaxScheduleName);
 
-            Assert.AreEqual(0, TaxJurisdictionReport.Build(null, false, id => null).Count);
+            Assert.AreEqual(0, TaxJurisdictionReport.Build((IEnumerable<TaxReportOrder>) null, false, id => null).Count);
         }
 
         /// <summary>FromDto copies applied tax values, and an omitted (null) value keeps the stored one.</summary>

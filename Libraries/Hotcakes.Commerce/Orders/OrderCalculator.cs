@@ -715,29 +715,8 @@ namespace Hotcakes.Commerce.Orders
             var taxes = orderServices.Taxes;
             var membershipServices = _app.MembershipServices;
 
-            decimal discount = 0;
-            decimal qty = 0;
-
-            if (totalOrderDiscounts != 0)
-            {
-                var itemsCount = items.Count;
-                for (var i = 0; i < itemsCount; i++)
-                {
-                    var item = items[i];
-                    if (item.IsTaxExempt == false && item.TaxSchedule != -1)
-                    {
-                        if (taxSchedules.FindForThisStore(item.TaxSchedule) != null)
-                        {
-                            qty += item.Quantity;
-                        }
-                    }
-                }
-
-                if (qty != 0)
-                {
-                    discount = totalOrderDiscounts / qty;
-                }
-            }
+            var discount = TaxDiscountAllocation.PerUnitOrderDiscount(items, totalOrderDiscounts,
+                scheduleId => taxSchedules.FindForThisStore(scheduleId) != null);
 
             // Cache user lookup if needed
             CustomerAccount user = null;
