@@ -1000,6 +1000,7 @@
     <Compile Include="Taxes\Tax.cs" />
     <Compile Include="Taxes\Providers\TaxProviders.cs" />
     <Compile Include="Taxes\Providers\TaxProviderSettings.cs" />
+    <Compile Include="Taxes\TaxRateCsv.cs" />
     <Compile Include="Taxes\TaxAddressSelector.cs" />
     <Compile Include="Taxes\TaxRepository.cs" />
     <Compile Include="Taxes\TaxSchedule.cs" />
