@@ -1788,12 +1788,27 @@ namespace Hotcakes.Commerce.Orders
             Id = dto.Id;
             Instructions = dto.Instructions ?? string.Empty;
             IsPlaced = dto.IsPlaced;
+
+            // Keep the recorded tax jurisdiction of existing lines when the DTO omits it (older API clients).
+            var previousItems = new Dictionary<long, LineItem>();
+            foreach (var existing in Items)
+            {
+                if (existing != null && existing.Id > 0 && !previousItems.ContainsKey(existing.Id))
+                    previousItems.Add(existing.Id, existing);
+            }
+
             Items.Clear();
             if (dto.Items != null)
             {
                 foreach (var li in dto.Items)
                 {
                     var l = new LineItem();
+                    LineItem previous;
+                    if (li != null && li.Id > 0 && previousItems.TryGetValue(li.Id, out previous))
+                    {
+                        l.TaxJurisdictionCode = previous.TaxJurisdictionCode;
+                        l.AppliedTaxId = previous.AppliedTaxId;
+                    }
                     l.FromDto(li);
                     Items.Add(l);
                 }

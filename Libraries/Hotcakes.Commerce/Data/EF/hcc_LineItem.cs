@@ -61,7 +61,9 @@ namespace Hotcakes.Commerce.Data.EF
         public int FreeQuantity { get; set; }
         public string PromotionIds { get; set; }
         public bool IsUpchargeAllowed { get; set; }
-    
+        public string TaxJurisdictionCode { get; set; }
+        public Nullable<long> AppliedTaxId { get; set; }
+
         public virtual hcc_Order hcc_Order { get; set; }
     }
 }

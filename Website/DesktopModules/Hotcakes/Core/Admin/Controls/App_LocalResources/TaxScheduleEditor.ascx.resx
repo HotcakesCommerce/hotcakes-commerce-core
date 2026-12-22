@@ -186,4 +186,73 @@
   <data name="NewTaxSchedule.Text" xml:space="preserve">
     <value>ADD NEW TAX SCHEDULE</value>
   </data>
+  <data name="btnCancelEdit.Text" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="btnSaveRate.Text" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Edit.Text" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="RateNotFound.Text" xml:space="preserve">
+    <value>That tax rate could not be found in this schedule.</value>
+  </data>
+  <data name="RateUpdateFailed.Text" xml:space="preserve">
+    <value>The tax rate could not be updated.</value>
+  </data>
+  <data name="ImportExportRates.Text" xml:space="preserve">
+    <value>Import / Export Rates</value>
+  </data>
+  <data name="btnExport.Text" xml:space="preserve">
+    <value>Export Rates (CSV)</value>
+  </data>
+  <data name="lblImport.Text" xml:space="preserve">
+    <value>Paste CSV, or rows copied from a spreadsheet, with a header row. Columns: Country, Region, PostalCode, City, JurisdictionCode, Rate, ShippingRate, ApplyToShipping. Only Rate is required. Rows without a country use the country selected above; when there is no Region column, rows in that country also use the region selected above. An empty Region value means all regions. Other columns, such as County, are ignored.</value>
+  </data>
+  <data name="ImportModeAppend.Text" xml:space="preserve">
+    <value>Add to existing rates</value>
+  </data>
+  <data name="ImportModeReplace.Text" xml:space="preserve">
+    <value>Replace all rates in this schedule</value>
+  </data>
+  <data name="btnPreviewImport.Text" xml:space="preserve">
+    <value>Check Import</value>
+  </data>
+  <data name="btnImport.Text" xml:space="preserve">
+    <value>Import Rates</value>
+  </data>
+  <data name="ConfirmReplace.Text" xml:space="preserve">
+    <value>All existing rates in this schedule will be deleted and replaced. Continue?</value>
+  </data>
+  <data name="SaveScheduleFirst.Text" xml:space="preserve">
+    <value>Enter a schedule name and save the tax schedule first.</value>
+  </data>
+  <data name="UnknownCountry.Text" xml:space="preserve">
+    <value>Unknown or disabled country code &apos;{0}&apos;. Use a three-letter code of a country enabled in this store.</value>
+  </data>
+  <data name="UnknownRegion.Text" xml:space="preserve">
+    <value>Unknown region &apos;{0}&apos; for country &apos;{1}&apos;.</value>
+  </data>
+  <data name="ImportLineError.Text" xml:space="preserve">
+    <value>Line {0}: {1}</value>
+  </data>
+  <data name="ImportMoreErrors.Text" xml:space="preserve">
+    <value>...and {0} more errors.</value>
+  </data>
+  <data name="ImportReady.Text" xml:space="preserve">
+    <value>{0} rates are ready to import.</value>
+  </data>
+  <data name="ImportHasErrors.Text" xml:space="preserve">
+    <value>Fix {0} errors before importing. Nothing has been imported.</value>
+  </data>
+  <data name="ImportComplete.Text" xml:space="preserve">
+    <value>Import finished: {0} created, {1} skipped as duplicates, {2} deleted, {3} failed.</value>
+  </data>
+  <data name="UseAlpha3Country.Text" xml:space="preserve">
+    <value>Use the three-letter country code &apos;{1}&apos; instead of &apos;{0}&apos;.</value>
+  </data>
+  <data name="RateNotEditable.Text" xml:space="preserve">
+    <value>This rate uses a country or region that is not in the lists above, so it cannot be edited here. Delete it and add it again, or edit it through the API.</value>
+  </data>
 </root>

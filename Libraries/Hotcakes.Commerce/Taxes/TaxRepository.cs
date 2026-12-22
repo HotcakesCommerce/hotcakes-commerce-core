@@ -281,6 +281,53 @@ namespace Hotcakes.Commerce.Taxes
             return best;
         }
 
+        /// <summary>Imports rates into a tax schedule of the current store.</summary>
+        /// <param name="scheduleId">The tax schedule that receives the rates. The caller checks it belongs to the current store.</param>
+        /// <param name="rates">The rates to import, for example from <see cref="TaxRateCsv.Parse" />.</param>
+        /// <param name="replaceExisting">
+        ///     <see langword="true" /> to delete the schedule's current rates first; <see langword="false" /> to append,
+        ///     skipping rates that already exist exactly (see <see cref="ExactMatchExists" />).
+        /// </param>
+        /// <returns>How many rates were deleted, created, skipped and failed.</returns>
+        /// <remarks>The operation is not transactional: a failure part way leaves the rates already processed.</remarks>
+        public TaxRateImportSummary ImportRates(long scheduleId, IEnumerable<Tax> rates, bool replaceExisting)
+        {
+            var summary = new TaxRateImportSummary();
+            var storeId = Context.CurrentStore.Id;
+
+            if (replaceExisting)
+            {
+                foreach (var existing in FindByTaxSchedule(storeId, scheduleId))
+                {
+                    if (Delete(existing.Id)) summary.Deleted++;
+                }
+            }
+
+            if (rates == null) return summary;
+
+            foreach (var rate in rates)
+            {
+                if (rate == null) continue;
+
+                rate.Id = 0;
+                rate.StoreId = storeId;
+                rate.TaxScheduleId = scheduleId;
+
+                if (!replaceExisting && ExactMatchExists(rate))
+                {
+                    summary.Skipped++;
+                    continue;
+                }
+
+                if (Create(rate))
+                    summary.Created++;
+                else
+                    summary.Failed++;
+            }
+
+            return summary;
+        }
+
         /// <summary>Deletes all tax records for a store.</summary>
         /// <param name="storeId">The store whose tax records are deleted.</param>
         /// <remarks>The existing misspelling <c>DestoryAllForStore</c> is retained for compatibility.</remarks>

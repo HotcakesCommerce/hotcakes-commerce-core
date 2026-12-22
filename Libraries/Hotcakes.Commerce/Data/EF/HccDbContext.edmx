@@ -374,6 +374,8 @@
           <Property Name="FreeQuantity" Type="int" Nullable="false" />
           <Property Name="PromotionIds" Type="nvarchar" MaxLength="500" />
           <Property Name="IsUpchargeAllowed" Type="bit" Nullable="false" />
+          <Property Name="TaxJurisdictionCode" Type="nvarchar" MaxLength="20" />
+          <Property Name="AppliedTaxId" Type="bigint" />
         </EntityType>
         <EntityType Name="hcc_MailingList">
           <Key>
@@ -4191,6 +4193,8 @@
           <Property Type="Int32" Name="FreeQuantity" Nullable="false" />
           <Property Type="String" Name="PromotionIds" MaxLength="500" FixedLength="false" Unicode="true" />
           <Property Type="Boolean" Name="IsUpchargeAllowed" Nullable="false" />
+          <Property Type="String" Name="TaxJurisdictionCode" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Type="Int64" Name="AppliedTaxId" />
         </EntityType>
         <EntityType Name="hcc_Promotions">
           <Key>
@@ -6142,6 +6146,8 @@
                 <ScalarProperty Name="FreeQuantity" ColumnName="FreeQuantity" />
                 <ScalarProperty Name="IsRecurringCancelled" ColumnName="IsRecurringCancelled" />
                 <ScalarProperty Name="IsUpchargeAllowed" ColumnName="IsUpchargeAllowed" />
+                <ScalarProperty Name="TaxJurisdictionCode" ColumnName="TaxJurisdictionCode" />
+                <ScalarProperty Name="AppliedTaxId" ColumnName="AppliedTaxId" />
                 <ScalarProperty Name="ShippingCharge" ColumnName="ShippingCharge" />
                 <ScalarProperty Name="RecurringIntervalType" ColumnName="RecurringIntervalType" />
                 <ScalarProperty Name="RecurringInterval" ColumnName="RecurringInterval" />
