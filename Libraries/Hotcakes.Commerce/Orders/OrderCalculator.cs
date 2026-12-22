@@ -810,6 +810,10 @@ namespace Hotcakes.Commerce.Orders
                         rate = tax.Rate / 100;
 
                         if (tax.ApplyToShipping) shippingRate = tax.ShippingRate / 100;
+
+                        // Record which rate (and jurisdiction) was applied, for jurisdiction reporting.
+                        var lineItem = item as LineItem;
+                        if (lineItem != null) lineItem.SetAppliedTax(tax.Id, tax.JurisdictionCode);
                     }
                 }
 

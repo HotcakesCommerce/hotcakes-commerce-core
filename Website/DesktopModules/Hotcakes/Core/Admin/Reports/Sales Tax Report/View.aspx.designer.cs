@@ -65,5 +65,23 @@ namespace Hotcakes.Modules.Core.Admin.Reports.Sales_Tax_Report {
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.LinkButton btnDownloadReport;
+
+        /// <summary>
+        /// gvJurisdictionReport control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvJurisdictionReport;
+
+        /// <summary>
+        /// btnDownloadJurisdictionReport control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.LinkButton btnDownloadJurisdictionReport;
     }
 }

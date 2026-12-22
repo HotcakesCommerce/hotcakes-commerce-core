@@ -365,7 +365,9 @@ namespace Hotcakes.Commerce.Orders
                     "Gift Card", // U column
                     "Recurring",
                     "Recurring Interval",
-                    "Recurring Interval Type" // X column
+                    "Recurring Interval Type", // X column
+                    "Tax Jurisdiction Code",
+                    "Applied Tax Rate ID" // Z column
                 }, _headerStyle);
 
                 _firstRow = 2;
@@ -409,7 +411,9 @@ namespace Hotcakes.Commerce.Orders
                         GetYesNo(item.IsGiftCard),
                         GetYesNo(item.IsRecurring),
                         GetRecurringInterval(item),
-                        GetRecurringIntervalType(item)
+                        GetRecurringIntervalType(item),
+                        item.TaxJurisdictionCode ?? string.Empty,
+                        item.AppliedTaxId.HasValue ? item.AppliedTaxId.Value.ToString() : string.Empty
                     });
 
                     AddLineOptions(rowIndex, item);
@@ -424,14 +428,14 @@ namespace Hotcakes.Commerce.Orders
             /// Writes dynamically discovered product-option columns after the fixed columns.
             /// </summary>
             /// <remarks>
-            /// Options are collected while line items are written. Columns start at Y and advance
+            /// Options are collected while line items are written. Columns start at AA and advance
             /// alphabetically; values retain the row index recorded during item processing. The
             /// implementation's existing selection behavior is preserved, including its use of
             /// the first selection value for each option value row.
             /// </remarks>
             public void WriteOptions()
             {
-                var column = "Y";
+                var column = "AA";
 
                 foreach (var o in _options)
                 {

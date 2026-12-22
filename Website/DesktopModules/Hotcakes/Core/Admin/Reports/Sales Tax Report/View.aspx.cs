@@ -26,10 +26,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Web;
 using System.Web.UI.WebControls;
 using Hotcakes.Commerce.Orders;
+using Hotcakes.Commerce.Taxes;
 using Hotcakes.Common.Dnn;
 using Hotcakes.Modules.Core.Admin.AppCode;
 
@@ -51,6 +53,7 @@ namespace Hotcakes.Modules.Core.Admin.Reports.Sales_Tax_Report
             PageTitle = Localization.GetString("SalesTaxReport");
             PageMessageBox = ucMessageBox;
             btnDownloadReport.Click += btnDownloadReport_Click;
+            btnDownloadJurisdictionReport.Click += btnDownloadJurisdictionReport_Click;
 
             if (!Page.IsPostBack)
             {
@@ -65,8 +68,7 @@ namespace Hotcakes.Modules.Core.Admin.Reports.Sales_Tax_Report
 
             foreach (var order in orders)
             {
-                if (order.StatusCode == OrderStatusCode.Completed ||
-                    order.StatusCode == OrderStatusCode.ReadyForShipping)
+                if (IsReportedOrder(order))
                 {
                     var reportLine = reportData.
                         Where(rl => rl.CountryBvin == order.ShippingAddress.CountryBvin).
@@ -95,7 +97,57 @@ namespace Hotcakes.Modules.Core.Admin.Reports.Sales_Tax_Report
             gvTaxReport.DataSource = reportData;
             gvTaxReport.DataBind();
 
+            gvJurisdictionReport.DataSource = BuildJurisdictionReport(orders);
+            gvJurisdictionReport.DataBind();
+
             ShowNoRecordsMessage(TaxCount == 0);
+        }
+
+        private void btnDownloadJurisdictionReport_Click(object sender, EventArgs e)
+        {
+            var rows = BuildJurisdictionReport(GetAllSelectedOrders());
+
+            var response = HttpContext.Current.Response;
+            CsvWriter.InitHttpResponse(response, "SalesTaxByJurisdiction.csv");
+
+            using (var csv = new CsvWriter(response.OutputStream))
+            {
+                csv.WriteLine(Localization.GetString("TaxSchedule"), Localization.GetString("JurisdictionCode"),
+                    Localization.GetString("TaxableSales"), Localization.GetString("NontaxableSales"),
+                    Localization.GetString("TaxCollected"), Localization.GetString("LineCount"));
+
+                foreach (var row in rows)
+                {
+                    csv.WriteLine(row.TaxScheduleName, row.JurisdictionCode,
+                        row.TaxableSales.ToString("F2", CultureInfo.InvariantCulture),
+                        row.NontaxableSales.ToString("F2", CultureInfo.InvariantCulture),
+                        row.TaxCollected.ToString("F2", CultureInfo.InvariantCulture),
+                        row.LineCount.ToString(CultureInfo.InvariantCulture));
+                }
+            }
+
+            response.Flush();
+            response.Close();
+        }
+
+        protected void gvJurisdictionReport_OnRowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType == DataControlRowType.Header)
+            {
+                e.Row.Cells[0].Text = Localization.GetString("TaxSchedule");
+                e.Row.Cells[1].Text = Localization.GetString("JurisdictionCode");
+                e.Row.Cells[2].Text = Localization.GetString("TaxableSales");
+                e.Row.Cells[3].Text = Localization.GetString("NontaxableSales");
+                e.Row.Cells[4].Text = Localization.GetString("TaxCollected");
+            }
+            else if (e.Row.RowType == DataControlRowType.DataRow)
+            {
+                var row = (TaxJurisdictionReportLine) e.Row.DataItem;
+                if (string.IsNullOrEmpty(row.TaxScheduleName))
+                    e.Row.Cells[0].Text = HttpUtility.HtmlEncode(Localization.GetString("NoTaxSchedule"));
+                if (string.IsNullOrEmpty(row.JurisdictionCode))
+                    e.Row.Cells[1].Text = HttpUtility.HtmlEncode(Localization.GetString("NoJurisdiction"));
+            }
         }
 
         private void btnDownloadReport_Click(object sender, EventArgs e)
@@ -116,8 +168,7 @@ namespace Hotcakes.Modules.Core.Admin.Reports.Sales_Tax_Report
 
                 foreach (var order in orders)
                 {
-                    if (order.StatusCode == OrderStatusCode.Completed ||
-                        order.StatusCode == OrderStatusCode.ReadyForShipping)
+                    if (IsReportedOrder(order))
                     {
                         csv.WriteLine(order.OrderNumber, order.TimeOfOrderUtc.ToString(), order.TotalGrand.ToString("C"),
                             order.TotalTax.ToString("C"), order.ShippingAddress.CountryDisplayName,
@@ -166,6 +217,26 @@ namespace Hotcakes.Modules.Core.Admin.Reports.Sales_Tax_Report
             var orders = HccApp.OrderServices.Orders.FindByCriteria(creteria);
 
             return orders;
+        }
+
+        private static bool IsReportedOrder(OrderSnapshot order)
+        {
+            return order.StatusCode == OrderStatusCode.Completed ||
+                   order.StatusCode == OrderStatusCode.ReadyForShipping;
+        }
+
+        private List<TaxJurisdictionReportLine> BuildJurisdictionReport(List<OrderSnapshot> orders)
+        {
+            var reported = orders.Where(IsReportedOrder).ToList();
+            if (reported.Count == 0) return new List<TaxJurisdictionReportLine>();
+
+            var items = HccApp.OrderServices.Orders.FindLineItemsForOrders(reported);
+            var scheduleNames = HccApp.OrderServices.TaxSchedules.FindAll(HccApp.CurrentStore.Id)
+                .GroupBy(s => s.Id)
+                .ToDictionary(g => g.Key, g => g.First().Name);
+
+            return TaxJurisdictionReport.Build(items, HccApp.CurrentStore.Settings.ApplyVATRules,
+                id => scheduleNames.ContainsKey(id) ? scheduleNames[id] : null);
         }
 
         #endregion

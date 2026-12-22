@@ -125,6 +125,10 @@ namespace Hotcakes.Commerce.Orders
             data.ShippingTaxRate = model.ShippingTaxRate;
             data.TaxPortion = model.TaxPortion;
             data.TaxScheduleId = model.TaxSchedule;
+            data.TaxJurisdictionCode = string.IsNullOrWhiteSpace(model.TaxJurisdictionCode)
+                ? null
+                : model.TaxJurisdictionCode.Trim();
+            data.AppliedTaxId = model.AppliedTaxId;
             data.VariantId = model.VariantId;
             data.ShipFromAddress = model.ShipFromAddress.ToXml(true);
             data.ShipFromMode = (int)model.ShipFromMode;
@@ -181,6 +185,8 @@ namespace Hotcakes.Commerce.Orders
             model.ShippingTaxRate = data.ShippingTaxRate;
             model.TaxPortion = data.TaxPortion;
             model.TaxSchedule = data.TaxScheduleId;
+            model.TaxJurisdictionCode = data.TaxJurisdictionCode ?? string.Empty;
+            model.AppliedTaxId = data.AppliedTaxId;
             model.VariantId = data.VariantId;
             model.ShipFromAddress.FromXmlString(data.ShipFromAddress);
             model.ShipFromMode = (ShippingMode)data.ShipFromMode;
