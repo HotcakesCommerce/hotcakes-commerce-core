@@ -638,8 +638,10 @@ namespace Hotcakes.Commerce.Orders
 
         private void TaxOrder(Order order)
         {
-            var saleDateUtc = order.TimeOfOrderUtc == DateTime.MinValue ? DateTime.UtcNow : order.TimeOfOrderUtc;
-            TaxItems(order.ItemsAsITaxable(), order.BillingAddress, order.ShippingAddress, order.TotalOrderDiscounts, order.UserID, saleDateUtc);
+            // Certificates hold store calendar dates: a cart is sold now, a placed order when it was placed
+            var saleTimeUtc = order.IsPlaced && order.TimeOfOrderUtc != DateTime.MinValue ? order.TimeOfOrderUtc : DateTime.UtcNow;
+            var saleDate = DateHelper.ConvertUtcToStoreTime(_app.CurrentStore, saleTimeUtc).Date;
+            TaxItems(order.ItemsAsITaxable(), order.BillingAddress, order.ShippingAddress, order.TotalOrderDiscounts, order.UserID, saleDate);
 
             var isTaxRateSame = true;
             decimal taxRate = -1;
@@ -708,7 +710,7 @@ namespace Hotcakes.Commerce.Orders
             order.TotalTax = itemsTax + shippingTax;
         }
 
-        private void TaxItems(List<ITaxable> items, IAddress billingAddress, IAddress shippingAddress, decimal totalOrderDiscounts, string userId, DateTime saleDateUtc)
+        private void TaxItems(List<ITaxable> items, IAddress billingAddress, IAddress shippingAddress, decimal totalOrderDiscounts, string userId, DateTime saleDate)
         {
             var applyVATRules = _app.CurrentStore.Settings.ApplyVATRules;
             var storeId = _app.CurrentStore.Id;
@@ -822,7 +824,7 @@ namespace Hotcakes.Commerce.Orders
                 }
 
                 // A valid certificate covering this schedule removes the line's tax, or keeps only the taxable
-                // share of a multiple points of use certificate. The customer's exempt flag already removes it all.
+                // share of a multiple points of use certificate. Not applied when the customer is flagged Tax Exempt.
                 if (tax != null && (user == null || !user.TaxExempt) && !string.IsNullOrWhiteSpace(userId))
                 {
                     if (certificates == null)
@@ -831,7 +833,7 @@ namespace Hotcakes.Commerce.Orders
                     }
 
                     var certificate =
-                        TaxExemptionResolver.Select(certificates, schedule.TaxScheduleId(), saleDateUtc);
+                        TaxExemptionResolver.Select(certificates, schedule.TaxScheduleId(), saleDate);
                     if (certificate != null)
                     {
                         rate *= certificate.TaxableFraction;

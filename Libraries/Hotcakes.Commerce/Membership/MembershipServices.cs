@@ -201,7 +201,10 @@ namespace Hotcakes.Commerce.Membership
             var all = Customers.FindAll();
             foreach (var a in all)
             {
-                Customers.Delete(a.Bvin);
+                if (Customers.Delete(a.Bvin))
+                {
+                    TaxExemptionCertificates.DeleteForCustomer(a.Bvin);
+                }
             }
             return true;
         }

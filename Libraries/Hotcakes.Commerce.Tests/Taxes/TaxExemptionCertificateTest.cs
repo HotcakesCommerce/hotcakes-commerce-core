@@ -151,6 +151,12 @@ namespace Hotcakes.Commerce.Tests.Taxes
                 Certificate(1, TaxExemptionCertificateType.Resale, issue: new DateTime(2027, 2, 1),
                     expiration: new DateTime(2027, 1, 31)).Validate());
 
+            // A mistyped year must not reach the SQL datetime column (minimum 1753-01-01)
+            CollectionAssert.AreEqual(new[] { TaxExemptionCertificateProblem.DateOutOfRange },
+                Certificate(1, TaxExemptionCertificateType.Resale, expiration: new DateTime(202, 1, 1)).Validate());
+            CollectionAssert.AreEqual(new[] { TaxExemptionCertificateProblem.DateOutOfRange },
+                Certificate(1, TaxExemptionCertificateType.Resale, issue: new DateTime(1752, 12, 31)).Validate());
+
             var unknown = Certificate(1, (TaxExemptionCertificateType) 99);
             CollectionAssert.AreEqual(new[] { TaxExemptionCertificateProblem.UnknownType }, unknown.Validate());
         }

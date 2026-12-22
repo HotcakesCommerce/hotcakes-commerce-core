@@ -245,8 +245,8 @@ namespace Hotcakes.Modules.Core.Admin.People
             {
                 decimal percent;
                 var text = txtCertificateTaxablePercent.Text.Trim().TrimEnd('%').Trim();
-                if (decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out percent) ||
-                    decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out percent))
+                if (decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out percent) ||
+                    decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out percent))
                 {
                     certificate.TaxablePercent = percent;
                 }

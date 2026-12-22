@@ -858,8 +858,12 @@ namespace Hotcakes.Commerce
         public bool DestroyCustomerAccount(string bvin)
         {
             CatalogServices.WishListItems.DeleteForCustomerId(bvin);
-            MembershipServices.TaxExemptionCertificates.DeleteForCustomer(bvin);
-            return MembershipServices.Customers.Delete(bvin);
+            var deleted = MembershipServices.Customers.Delete(bvin);
+            if (deleted)
+            {
+                MembershipServices.TaxExemptionCertificates.DeleteForCustomer(bvin);
+            }
+            return deleted;
         }
 
         /// <summary>

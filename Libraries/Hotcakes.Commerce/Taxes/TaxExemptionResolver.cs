@@ -49,15 +49,15 @@ namespace Hotcakes.Commerce.Taxes
         /// </summary>
         /// <param name="certificates">The customer's certificates in the current store.</param>
         /// <param name="taxScheduleId">The line's tax schedule.</param>
-        /// <param name="saleDateUtc">The date of the sale, in UTC.</param>
+        /// <param name="saleDate">The date of the sale in the store's time zone.</param>
         /// <returns>The certificate to apply, or <see langword="null" /> when none applies.</returns>
         public static TaxExemptionCertificate Select(IEnumerable<TaxExemptionCertificate> certificates,
-            long taxScheduleId, DateTime saleDateUtc)
+            long taxScheduleId, DateTime saleDate)
         {
             if (certificates == null) return null;
 
             return certificates
-                .Where(c => c != null && c.IsValidOn(saleDateUtc) && c.Covers(taxScheduleId))
+                .Where(c => c != null && c.IsValidOn(saleDate) && c.Covers(taxScheduleId))
                 .OrderBy(c => c.TaxableFraction)
                 .ThenBy(c => c.Id)
                 .FirstOrDefault();

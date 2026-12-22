@@ -339,4 +339,7 @@
   <data name="CertificateType_DirectPayment.Text" xml:space="preserve">
     <value>Direct payment</value>
   </data>
+  <data name="CertificateProblem_DateOutOfRange.Text" xml:space="preserve">
+    <value>Enter dates from the year 1900 on.</value>
+  </data>
 </root>

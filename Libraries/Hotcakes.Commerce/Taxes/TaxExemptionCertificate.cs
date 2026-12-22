@@ -63,6 +63,9 @@ namespace Hotcakes.Commerce.Taxes
         /// <summary>The longest customer identifier that can be stored.</summary>
         public const int UserIdMaxLength = 50;
 
+        /// <summary>The earliest date that can be stored (the SQL Server <c>datetime</c> minimum is 1753-01-01).</summary>
+        public static readonly DateTime MinimumDate = new DateTime(1900, 1, 1);
+
         /// <summary>Initializes an unsaved resale certificate that covers every tax schedule.</summary>
         public TaxExemptionCertificate()
         {
@@ -125,11 +128,11 @@ namespace Hotcakes.Commerce.Taxes
         }
 
         /// <summary>Determines whether the certificate applies on a date (inclusive of its issue and expiration days).</summary>
-        /// <param name="dateUtc">The date of the sale, in UTC.</param>
+        /// <param name="date">The date of the sale in the store's time zone; only the date part is used.</param>
         /// <returns><see langword="true" /> when the date is within the certificate's dates.</returns>
-        public bool IsValidOn(DateTime dateUtc)
+        public bool IsValidOn(DateTime date)
         {
-            var date = dateUtc.Date;
+            date = date.Date;
             if (IssueDateUtc.HasValue && IssueDateUtc.Value.Date > date) return false;
             if (ExpirationDateUtc.HasValue && ExpirationDateUtc.Value.Date < date) return false;
             return true;
@@ -160,6 +163,9 @@ namespace Hotcakes.Commerce.Taxes
             if (CertificateType == TaxExemptionCertificateType.MultiplePointsOfUse &&
                 (!TaxablePercent.HasValue || TaxablePercent.Value < 0m || TaxablePercent.Value > 100m))
                 problems.Add(TaxExemptionCertificateProblem.InvalidTaxablePercent);
+            if ((IssueDateUtc.HasValue && IssueDateUtc.Value.Date < MinimumDate) ||
+                (ExpirationDateUtc.HasValue && ExpirationDateUtc.Value.Date < MinimumDate))
+                problems.Add(TaxExemptionCertificateProblem.DateOutOfRange);
             if (IssueDateUtc.HasValue && ExpirationDateUtc.HasValue &&
                 ExpirationDateUtc.Value.Date < IssueDateUtc.Value.Date)
                 problems.Add(TaxExemptionCertificateProblem.ExpiresBeforeIssue);
@@ -213,6 +219,9 @@ namespace Hotcakes.Commerce.Taxes
         InvalidTaxablePercent,
 
         /// <summary>The expiration date is before the issue date.</summary>
-        ExpiresBeforeIssue
+        ExpiresBeforeIssue,
+
+        /// <summary>A date is before <see cref="TaxExemptionCertificate.MinimumDate" />.</summary>
+        DateOutOfRange
     }
 }
