@@ -195,7 +195,7 @@ namespace Hotcakes.Modules.Core.Admin.Controls
 
                 litCountryName.Text = country != null ? country.DisplayName : tax.CountryIsoAlpha3;
                 litRegionName.Text = region != null ? region.DisplayName : tax.RegionAbbreviation;
-                litPostalCode.Text = tax.PostalCode;
+                litPostalCode.Text = System.Web.HttpUtility.HtmlEncode(tax.PostalCode);
                 litCity.Text = System.Web.HttpUtility.HtmlEncode(tax.City);
                 litJurisdictionCode.Text = System.Web.HttpUtility.HtmlEncode(tax.JurisdictionCode);
                 litRate.Text = tax.Rate.ToString("#.000");
@@ -224,20 +224,33 @@ namespace Hotcakes.Modules.Core.Admin.Controls
                 return;
             }
 
-            if (ddlCountries.Items.FindByValue(tax.CountryIsoAlpha3) != null)
+            // The entry row can only hold a country and region from its lists. A rate outside them (for example
+            // in a disabled country, or created through the API) is not edited here, so saving cannot move it.
+            if (ddlCountries.Items.FindByValue(tax.CountryIsoAlpha3 ?? string.Empty) == null)
             {
-                ddlCountries.SelectedValue = tax.CountryIsoAlpha3;
+                ucMessageBox.ShowError(Localization.GetString("RateNotEditable"));
+                return;
             }
-            PopulateRegions(ddlCountries.SelectedValue);
+
+            var previousCountry = ddlCountries.SelectedValue;
+            ddlCountries.SelectedValue = tax.CountryIsoAlpha3;
+            PopulateRegions(tax.CountryIsoAlpha3);
             var region = ddlRegions.Items.FindByValue(tax.RegionAbbreviation ?? string.Empty);
+            if (region == null)
+            {
+                ddlCountries.SelectedValue = previousCountry;
+                PopulateRegions(previousCountry);
+                ucMessageBox.ShowError(Localization.GetString("RateNotEditable"));
+                return;
+            }
             ddlRegions.ClearSelection();
-            if (region != null) region.Selected = true;
+            region.Selected = true;
 
             txtPostalCode.Text = tax.PostalCode;
             txtCity.Text = tax.City;
             txtJurisdictionCode.Text = tax.JurisdictionCode;
-            txtRate.Text = tax.Rate.ToString(CultureInfo.CurrentCulture);
-            txtShippingRate.Text = tax.ShippingRate.ToString(CultureInfo.CurrentCulture);
+            txtRate.Text = tax.Rate.ToString("0.##########", CultureInfo.CurrentCulture);
+            txtShippingRate.Text = tax.ShippingRate.ToString("0.##########", CultureInfo.CurrentCulture);
             chkApplyToShipping.Checked = tax.ApplyToShipping;
 
             EditingTaxId = tax.Id;
@@ -292,7 +305,9 @@ namespace Hotcakes.Modules.Core.Admin.Controls
 
             if (!TaxScheduleId.HasValue)
             {
-                if (string.IsNullOrWhiteSpace(txtScheduleName.Text) || !Save())
+                // The Import button skips validation, so validate the schedule fields before Save reads IsValid.
+                Page.Validate(string.Empty);
+                if (string.IsNullOrWhiteSpace(txtScheduleName.Text) || !Save() || !TaxScheduleId.HasValue)
                 {
                     ucMessageBox.ShowError(Localization.GetString("SaveScheduleFirst"));
                     return;
@@ -492,11 +507,17 @@ namespace Hotcakes.Modules.Core.Admin.Controls
                         countries[countryCode] = country;
                     }
 
-                    if (country == null)
+                    // Rates match orders by the three-letter code and the exact region abbreviation, and the entry
+                    // row lists only the store's countries, so anything else is refused rather than stored as typed.
+                    if (country == null || ddlCountries.Items.FindByValue(country.IsoAlpha3) == null)
                         return string.Format(Localization.GetString("UnknownCountry"), countryCode);
 
+                    if (!string.Equals(country.IsoAlpha3, countryCode, StringComparison.Ordinal))
+                        return string.Format(Localization.GetString("UseAlpha3Country"), countryCode,
+                            country.IsoAlpha3);
+
                     if (!string.IsNullOrEmpty(regionCode) && (country.Regions == null || !country.Regions.Any(r =>
-                            string.Equals(r.Abbreviation, regionCode, StringComparison.OrdinalIgnoreCase))))
+                            string.Equals(r.Abbreviation, regionCode, StringComparison.Ordinal))))
                         return string.Format(Localization.GetString("UnknownRegion"), regionCode, countryCode);
 
                     return null;

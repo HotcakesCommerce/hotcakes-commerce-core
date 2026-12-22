@@ -193,7 +193,10 @@ namespace Hotcakes.Commerce.Taxes
         /// <summary>Parses and validates CSV or tab-separated rate text.</summary>
         /// <param name="text">The text; the first non-empty line is the header. A tab in it selects tab separation.</param>
         /// <param name="defaultCountryIsoAlpha3">The country used when a row has none.</param>
-        /// <param name="defaultRegionAbbreviation">The region used when a row has none; empty means all regions.</param>
+        /// <param name="defaultRegionAbbreviation">
+        ///     The region used when the text has no Region column, for rows in the default country; empty means all
+        ///     regions. An empty Region cell always means all regions.
+        /// </param>
         /// <param name="validateLocation">
         ///     Returns an error message for an unknown country or region (country, region), or <see langword="null" />
         ///     when valid. May be <see langword="null" /> to skip the check.
@@ -233,8 +236,11 @@ namespace Hotcakes.Commerce.Taxes
                 var country = Value(record, columns, Field.Country).ToUpperInvariant();
                 if (country.Length == 0) country = (defaultCountryIsoAlpha3 ?? string.Empty).Trim().ToUpperInvariant();
 
+                // An empty Region cell means all regions (that is how Export writes such rates). The default
+                // region applies only when the text has no Region column and the row is in the default country.
                 var region = Value(record, columns, Field.Region).ToUpperInvariant();
-                if (!columns.ContainsKey(Field.Region) || region.Length == 0)
+                if (!columns.ContainsKey(Field.Region) && string.Equals(country,
+                        (defaultCountryIsoAlpha3 ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
                     region = (defaultRegionAbbreviation ?? string.Empty).Trim().ToUpperInvariant();
 
                 var postalCode = Value(record, columns, Field.PostalCode);
@@ -369,7 +375,7 @@ namespace Hotcakes.Commerce.Taxes
 
         private static string FormatRate(decimal rate)
         {
-            return rate.ToString("0.#####", CultureInfo.InvariantCulture);
+            return rate.ToString("0.##########", CultureInfo.InvariantCulture);
         }
 
         private static void WriteRow(StringBuilder sb, IEnumerable<string> fields)

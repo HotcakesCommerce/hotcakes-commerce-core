@@ -229,7 +229,7 @@
     <value>Enter a schedule name and save the tax schedule first.</value>
   </data>
   <data name="UnknownCountry.Text" xml:space="preserve">
-    <value>Unknown country code &apos;{0}&apos;.</value>
+    <value>Unknown or disabled country code &apos;{0}&apos;. Use a three-letter code of a country enabled in this store.</value>
   </data>
   <data name="UnknownRegion.Text" xml:space="preserve">
     <value>Unknown region &apos;{0}&apos; for country &apos;{1}&apos;.</value>
@@ -248,5 +248,11 @@
   </data>
   <data name="ImportComplete.Text" xml:space="preserve">
     <value>Import finished: {0} created, {1} skipped as duplicates, {2} deleted, {3} failed.</value>
+  </data>
+  <data name="UseAlpha3Country.Text" xml:space="preserve">
+    <value>Use the three-letter country code &apos;{1}&apos; instead of &apos;{0}&apos;.</value>
+  </data>
+  <data name="RateNotEditable.Text" xml:space="preserve">
+    <value>This rate uses a country or region that is not in the lists above, so it cannot be edited here. Delete it and add it again, or edit it through the API.</value>
   </data>
 </root>

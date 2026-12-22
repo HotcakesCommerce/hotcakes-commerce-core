@@ -96,6 +96,27 @@ namespace Hotcakes.Commerce.Tests.Taxes
         }
 
         /// <summary>
+        ///     A country-wide rate (no region) and a rate with many decimals keep their meaning through export and
+        ///     import, even though the import defaults name a region; rows in another country never get the default
+        ///     region.
+        /// </summary>
+        [TestMethod]
+        public void Export_KeepsCountryWideRatesAndPrecision()
+        {
+            var csv = TaxRateCsv.Export(new[] { Rate("USA", "", "", "", "", 7.1234567891m) });
+            var result = Parse(csv, "USA", "CA");
+
+            Assert.AreEqual(0, result.Errors.Count, string.Join("; ", result.Errors.Select(e => e.Message)));
+            Assert.AreEqual("", result.Rates[0].RegionAbbreviation);
+            Assert.AreEqual(7.1234567891m, result.Rates[0].Rate);
+
+            var noRegionColumn = Parse("Country,City,Rate\nUSA,Bell,5\nCAN,Toronto,13\n", "USA", "CA");
+            Assert.AreEqual(0, noRegionColumn.Errors.Count);
+            Assert.AreEqual("CA", noRegionColumn.Rates[0].RegionAbbreviation);
+            Assert.AreEqual("", noRegionColumn.Rates[1].RegionAbbreviation);
+        }
+
+        /// <summary>
         ///     Tab-separated text pasted from a spreadsheet such as the CDTFA city rate list is accepted: header
         ///     aliases are mapped, unknown columns are ignored, "%" is stripped, and the default country and region
         ///     fill missing columns.
