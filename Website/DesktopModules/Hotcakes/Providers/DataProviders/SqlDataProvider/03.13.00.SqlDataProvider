@@ -42,6 +42,9 @@ CREATE NONCLUSTERED INDEX [IX_{objectQualifier}hcc_TaxExemptionCertificates_Stor
 	[StoreId] ASC,
 	[UserId] ASC
 )
+END
+GO
+
 -- Issue #608: applied tax rate and jurisdiction code per line item
 IF NOT EXISTS( SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{objectQualifier}hcc_LineItem' AND  COLUMN_NAME = 'TaxJurisdictionCode')
 BEGIN
