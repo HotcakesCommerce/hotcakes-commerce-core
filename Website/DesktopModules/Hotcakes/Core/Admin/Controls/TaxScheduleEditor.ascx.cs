@@ -233,6 +233,7 @@ namespace Hotcakes.Modules.Core.Admin.Controls
             }
 
             var previousCountry = ddlCountries.SelectedValue;
+            var previousRegion = ddlRegions.SelectedValue;
             ddlCountries.SelectedValue = tax.CountryIsoAlpha3;
             PopulateRegions(tax.CountryIsoAlpha3);
             var region = ddlRegions.Items.FindByValue(tax.RegionAbbreviation ?? string.Empty);
@@ -240,6 +241,9 @@ namespace Hotcakes.Modules.Core.Admin.Controls
             {
                 ddlCountries.SelectedValue = previousCountry;
                 PopulateRegions(previousCountry);
+                ddlRegions.ClearSelection();
+                var restored = ddlRegions.Items.FindByValue(previousRegion);
+                if (restored != null) restored.Selected = true;
                 ucMessageBox.ShowError(Localization.GetString("RateNotEditable"));
                 return;
             }

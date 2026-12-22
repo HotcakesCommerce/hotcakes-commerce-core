@@ -208,7 +208,7 @@
     <value>Export Rates (CSV)</value>
   </data>
   <data name="lblImport.Text" xml:space="preserve">
-    <value>Paste CSV, or rows copied from a spreadsheet, with a header row. Columns: Country, Region, PostalCode, City, JurisdictionCode, Rate, ShippingRate, ApplyToShipping. Only Rate is required; rows without a country or region use the country and region selected above. Other columns, such as County, are ignored.</value>
+    <value>Paste CSV, or rows copied from a spreadsheet, with a header row. Columns: Country, Region, PostalCode, City, JurisdictionCode, Rate, ShippingRate, ApplyToShipping. Only Rate is required. Rows without a country use the country selected above; when there is no Region column, rows in that country also use the region selected above. An empty Region value means all regions. Other columns, such as County, are ignored.</value>
   </data>
   <data name="ImportModeAppend.Text" xml:space="preserve">
     <value>Add to existing rates</value>
