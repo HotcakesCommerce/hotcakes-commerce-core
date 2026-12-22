@@ -32,6 +32,7 @@ using Hotcakes.Commerce.Taxes;
 using Hotcakes.Commerce.Taxes.Providers;
 using Hotcakes.Commerce.Utilities;
 using Hotcakes.Web.Geography;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hotcakes.Commerce.Catalog;
@@ -637,7 +638,8 @@ namespace Hotcakes.Commerce.Orders
 
         private void TaxOrder(Order order)
         {
-            TaxItems(order.ItemsAsITaxable(), order.BillingAddress, order.ShippingAddress, order.TotalOrderDiscounts, order.UserID);
+            var saleDateUtc = order.TimeOfOrderUtc == DateTime.MinValue ? DateTime.UtcNow : order.TimeOfOrderUtc;
+            TaxItems(order.ItemsAsITaxable(), order.BillingAddress, order.ShippingAddress, order.TotalOrderDiscounts, order.UserID, saleDateUtc);
 
             var isTaxRateSame = true;
             decimal taxRate = -1;
@@ -706,7 +708,7 @@ namespace Hotcakes.Commerce.Orders
             order.TotalTax = itemsTax + shippingTax;
         }
 
-        private void TaxItems(List<ITaxable> items, IAddress billingAddress, IAddress shippingAddress, decimal totalOrderDiscounts, string userId)
+        private void TaxItems(List<ITaxable> items, IAddress billingAddress, IAddress shippingAddress, decimal totalOrderDiscounts, string userId, DateTime saleDateUtc)
         {
             var applyVATRules = _app.CurrentStore.Settings.ApplyVATRules;
             var storeId = _app.CurrentStore.Id;
@@ -746,10 +748,16 @@ namespace Hotcakes.Commerce.Orders
             // Cache schedules to avoid repeated lookups
             var scheduleCache = new Dictionary<int, ITaxSchedule>();
 
+            // The customer's exemption certificates, loaded once when a line first needs them
+            List<TaxExemptionCertificate> certificates = null;
+
             var itemsCount2 = items.Count;
             for (var i = 0; i < itemsCount2; i++)
             {
                 var item = items[i];
+
+                // Forget a certificate recorded by an earlier calculation; it is recorded again below when it applies
+                TaxExemptionResolver.RecordOnLine(item as LineItem, null);
 
                 if (item.IsTaxExempt) continue;
 
@@ -810,6 +818,25 @@ namespace Hotcakes.Commerce.Orders
                         rate = tax.Rate / 100;
 
                         if (tax.ApplyToShipping) shippingRate = tax.ShippingRate / 100;
+                    }
+                }
+
+                // A valid certificate covering this schedule removes the line's tax, or keeps only the taxable
+                // share of a multiple points of use certificate. The customer's exempt flag already removes it all.
+                if (tax != null && (user == null || !user.TaxExempt) && !string.IsNullOrWhiteSpace(userId))
+                {
+                    if (certificates == null)
+                    {
+                        certificates = membershipServices.TaxExemptionCertificates.FindForCustomer(userId);
+                    }
+
+                    var certificate =
+                        TaxExemptionResolver.Select(certificates, schedule.TaxScheduleId(), saleDateUtc);
+                    if (certificate != null)
+                    {
+                        rate *= certificate.TaxableFraction;
+                        shippingRate *= certificate.TaxableFraction;
+                        TaxExemptionResolver.RecordOnLine(item as LineItem, certificate);
                     }
                 }
 

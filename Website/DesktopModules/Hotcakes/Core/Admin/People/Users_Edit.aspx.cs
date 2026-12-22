@@ -26,6 +26,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Web;
 using System.Web.Security;
 using System.Web.UI.HtmlControls;
 using System.Web.UI.WebControls;
@@ -33,6 +36,7 @@ using Hotcakes.Commerce;
 using Hotcakes.Commerce.Catalog;
 using Hotcakes.Commerce.Membership;
 using Hotcakes.Commerce.Storage;
+using Hotcakes.Commerce.Taxes;
 using Hotcakes.Commerce.Urls;
 using Hotcakes.Commerce.Utilities;
 using Hotcakes.Common.Dnn;
@@ -92,6 +96,8 @@ namespace Hotcakes.Modules.Core.Admin.People
                     }
 
                     LoadUser();
+                    BindCertificateForm();
+                    LoadCertificates();
                     LoadOrders();
                     LoadSearchResults();
                     LoadWishList();
@@ -151,9 +157,195 @@ namespace Hotcakes.Modules.Core.Admin.People
             }
         }
 
+        protected void gvTaxCertificates_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType == DataControlRowType.Header)
+            {
+                e.Row.Cells[0].Text = Localization.GetString("CertificateType");
+                e.Row.Cells[1].Text = Localization.GetString("CertificateNumber");
+                e.Row.Cells[2].Text = Localization.GetString("CertificateDates");
+                e.Row.Cells[3].Text = Localization.GetString("CertificateTaxSchedules");
+                e.Row.Cells[4].Text = Localization.GetString("CertificateTaxablePercent");
+                return;
+            }
+
+            if (e.Row.RowType != DataControlRowType.DataRow) return;
+
+            var certificate = (TaxExemptionCertificate) e.Row.DataItem;
+
+            ((Literal) e.Row.FindControl("litCertType")).Text =
+                HttpUtility.HtmlEncode(CertificateTypeName(certificate.CertificateType));
+            ((Literal) e.Row.FindControl("litCertNumber")).Text = HttpUtility.HtmlEncode(certificate.CertificateNumber);
+            ((Literal) e.Row.FindControl("litCertDates")).Text = HttpUtility.HtmlEncode(string.Format(
+                Localization.GetString("CertificateDateRange"),
+                certificate.IssueDateUtc.HasValue
+                    ? certificate.IssueDateUtc.Value.ToShortDateString()
+                    : Localization.GetString("CertificateNoDate"),
+                certificate.ExpirationDateUtc.HasValue
+                    ? certificate.ExpirationDateUtc.Value.ToShortDateString()
+                    : Localization.GetString("CertificateNoExpiration")));
+            ((Literal) e.Row.FindControl("litCertScope")).Text = HttpUtility.HtmlEncode(ScheduleNames(certificate));
+            ((Literal) e.Row.FindControl("litCertTaxable")).Text = HttpUtility.HtmlEncode(
+                certificate.CertificateType == TaxExemptionCertificateType.MultiplePointsOfUse
+                    ? string.Format(CultureInfo.CurrentCulture, "{0:0.####}%", certificate.TaxablePercent ?? 100m)
+                    : Localization.GetString("CertificateFullyExempt"));
+
+            var btnDelete = (LinkButton) e.Row.FindControl("btnDeleteCertificate");
+            btnDelete.Text = Localization.GetString("DeleteCertificate");
+            btnDelete.OnClientClick = "return confirm(" +
+                                      HttpUtility.JavaScriptStringEncode(
+                                          Localization.GetString("ConfirmDeleteCertificate"), true) + ");";
+        }
+
+        protected void gvTaxCertificates_RowDeleting(object sender, GridViewDeleteEventArgs e)
+        {
+            e.Cancel = true;
+
+            var id = Convert.ToInt64(gvTaxCertificates.DataKeys[e.RowIndex].Value);
+            var certificates = HccApp.MembershipServices.TaxExemptionCertificates;
+            var certificate = certificates.Find(id);
+
+            // Only this customer's certificate in this store
+            if (certificate != null && certificate.UserId == CustomerId)
+            {
+                certificates.Delete(id);
+            }
+
+            LoadCertificates();
+        }
+
+        protected void btnAddCertificate_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) return;
+
+            if (string.IsNullOrWhiteSpace(CustomerId) || HccApp.MembershipServices.Customers.Find(CustomerId) == null)
+            {
+                ucMessageBox.ShowError(Localization.GetString("CertificateNoCustomer"));
+                return;
+            }
+
+            var certificate = new TaxExemptionCertificate
+            {
+                UserId = CustomerId,
+                CertificateType = (TaxExemptionCertificateType) int.Parse(ddlCertificateType.SelectedValue),
+                CertificateNumber = txtCertificateNumber.Text.Trim()
+            };
+
+            DateTime? issue, expiration;
+            if (!TryParseCertificateDate(txtCertificateIssueDate.Text, out issue) ||
+                !TryParseCertificateDate(txtCertificateExpirationDate.Text, out expiration))
+            {
+                ucMessageBox.ShowError(Localization.GetString("CertificateInvalidDate"));
+                return;
+            }
+            certificate.IssueDateUtc = issue;
+            certificate.ExpirationDateUtc = expiration;
+
+            if (certificate.CertificateType == TaxExemptionCertificateType.MultiplePointsOfUse)
+            {
+                decimal percent;
+                var text = txtCertificateTaxablePercent.Text.Trim().TrimEnd('%').Trim();
+                if (decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out percent) ||
+                    decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out percent))
+                {
+                    certificate.TaxablePercent = percent;
+                }
+            }
+
+            foreach (ListItem item in cblCertificateSchedules.Items)
+            {
+                long scheduleId;
+                if (item.Selected && long.TryParse(item.Value, out scheduleId))
+                    certificate.TaxScheduleIds.Add(scheduleId);
+            }
+
+            var problems = certificate.Validate();
+            if (problems.Count > 0)
+            {
+                ucMessageBox.ShowError(string.Join(" ",
+                    problems.Select(p => Localization.GetString("CertificateProblem_" + p))));
+                return;
+            }
+
+            if (HccApp.MembershipServices.TaxExemptionCertificates.Create(certificate))
+            {
+                ucMessageBox.ShowOk(Localization.GetString("CertificateAdded"));
+                txtCertificateNumber.Text = string.Empty;
+                txtCertificateIssueDate.Text = string.Empty;
+                txtCertificateExpirationDate.Text = string.Empty;
+                txtCertificateTaxablePercent.Text = string.Empty;
+                cblCertificateSchedules.ClearSelection();
+            }
+            else
+            {
+                ucMessageBox.ShowError(Localization.GetString("CertificateSaveFailed"));
+            }
+
+            LoadCertificates();
+        }
+
         #endregion
 
         #region Implementation
+
+        private void BindCertificateForm()
+        {
+            pnlTaxCertificates.Visible = true;
+
+            ddlCertificateType.Items.Clear();
+            foreach (TaxExemptionCertificateType type in Enum.GetValues(typeof (TaxExemptionCertificateType)))
+            {
+                ddlCertificateType.Items.Add(new ListItem(CertificateTypeName(type),
+                    ((int) type).ToString(CultureInfo.InvariantCulture)));
+            }
+
+            cblCertificateSchedules.Items.Clear();
+            foreach (var schedule in HccApp.OrderServices.TaxSchedules.FindAll(HccApp.CurrentStore.Id))
+            {
+                cblCertificateSchedules.Items.Add(new ListItem(schedule.Name,
+                    schedule.Id.ToString(CultureInfo.InvariantCulture)));
+            }
+            divCertificateSchedules.Visible = cblCertificateSchedules.Items.Count > 0;
+        }
+
+        private void LoadCertificates()
+        {
+            gvTaxCertificates.DataSource = HccApp.MembershipServices.TaxExemptionCertificates.FindForCustomer(CustomerId);
+            gvTaxCertificates.DataBind();
+        }
+
+        private string CertificateTypeName(TaxExemptionCertificateType type)
+        {
+            var name = Localization.GetString("CertificateType_" + type);
+            return string.IsNullOrEmpty(name) ? type.ToString() : name;
+        }
+
+        private string ScheduleNames(TaxExemptionCertificate certificate)
+        {
+            if (certificate.TaxScheduleIds == null || certificate.TaxScheduleIds.Count == 0)
+                return Localization.GetString("CertificateAllSchedules");
+
+            var names = certificate.TaxScheduleIds.Select(id =>
+            {
+                var schedule = HccApp.OrderServices.TaxSchedules.FindForThisStore(id);
+                return schedule != null ? schedule.Name : "#" + id.ToString(CultureInfo.InvariantCulture);
+            });
+            return string.Join(", ", names);
+        }
+
+        private static bool TryParseCertificateDate(string text, out DateTime? date)
+        {
+            date = null;
+            if (string.IsNullOrWhiteSpace(text)) return true;
+
+            DateTime value;
+            if (!DateTime.TryParseExact(text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out value))
+                return false;
+
+            date = DateTime.SpecifyKind(value.Date, DateTimeKind.Utc);
+            return true;
+        }
 
         private void LoadUser()
         {

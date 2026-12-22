@@ -240,4 +240,103 @@
   <data name="lnkBacktoAbandonedCartsReport.Text" xml:space="preserve">
     <value>Back to Abandoned Carts Report</value>
   </data>
+  <data name="TaxExemptionCertificates.Text" xml:space="preserve">
+    <value>Tax Exemption Certificates</value>
+  </data>
+  <data name="TaxExemptionCertificatesHelp.Text" xml:space="preserve">
+    <value>Certificates apply to this customer's orders when the native tax engine calculates tax, on the dates they are valid and for the tax schedules they cover. Resale, out-of-state use (for example CDTFA-230-DPO) and direct payment certificates remove the tax; a multiple points of use certificate (for example CDTFA-230-MPU) taxes only its taxable percent. The Tax Exempt box above still removes all tax. Keep the signed certificates in your records.</value>
+  </data>
+  <data name="NoTaxExemptionCertificates.Text" xml:space="preserve">
+    <value>This customer has no tax exemption certificates.</value>
+  </data>
+  <data name="CertificateType.Text" xml:space="preserve">
+    <value>Certificate Type</value>
+  </data>
+  <data name="CertificateNumber.Text" xml:space="preserve">
+    <value>Certificate Number</value>
+  </data>
+  <data name="rfvCertificateNumber.ErrorMessage" xml:space="preserve">
+    <value>Enter the certificate number.</value>
+  </data>
+  <data name="CertificateIssueDate.Text" xml:space="preserve">
+    <value>Valid From (optional)</value>
+  </data>
+  <data name="CertificateExpirationDate.Text" xml:space="preserve">
+    <value>Valid Through (optional)</value>
+  </data>
+  <data name="CertificateTaxablePercent.Text" xml:space="preserve">
+    <value>Taxable Percent (multiple points of use only)</value>
+  </data>
+  <data name="CertificateTaxSchedules.Text" xml:space="preserve">
+    <value>Tax Schedules Covered (none checked = all)</value>
+  </data>
+  <data name="AddCertificate.Text" xml:space="preserve">
+    <value>Add Certificate</value>
+  </data>
+  <data name="CertificateDates.Text" xml:space="preserve">
+    <value>Valid</value>
+  </data>
+  <data name="CertificateDateRange.Text" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="CertificateNoDate.Text" xml:space="preserve">
+    <value>any date</value>
+  </data>
+  <data name="CertificateNoExpiration.Text" xml:space="preserve">
+    <value>no expiration</value>
+  </data>
+  <data name="CertificateFullyExempt.Text" xml:space="preserve">
+    <value>Fully exempt</value>
+  </data>
+  <data name="CertificateAllSchedules.Text" xml:space="preserve">
+    <value>All tax schedules</value>
+  </data>
+  <data name="DeleteCertificate.Text" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="ConfirmDeleteCertificate.Text" xml:space="preserve">
+    <value>Delete this certificate? Orders already placed keep the recorded certificate number unless their taxes are recalculated.</value>
+  </data>
+  <data name="CertificateNoCustomer.Text" xml:space="preserve">
+    <value>Save the customer before adding certificates.</value>
+  </data>
+  <data name="CertificateInvalidDate.Text" xml:space="preserve">
+    <value>Enter dates as year-month-day, for example 2027-01-01.</value>
+  </data>
+  <data name="CertificateProblem_MissingCustomer.Text" xml:space="preserve">
+    <value>The customer is missing.</value>
+  </data>
+  <data name="CertificateProblem_UnknownType.Text" xml:space="preserve">
+    <value>Choose a certificate type.</value>
+  </data>
+  <data name="CertificateProblem_MissingNumber.Text" xml:space="preserve">
+    <value>Enter the certificate number.</value>
+  </data>
+  <data name="CertificateProblem_NumberTooLong.Text" xml:space="preserve">
+    <value>The certificate number can have at most 100 characters.</value>
+  </data>
+  <data name="CertificateProblem_InvalidTaxablePercent.Text" xml:space="preserve">
+    <value>A multiple points of use certificate needs a taxable percent from 0 to 100.</value>
+  </data>
+  <data name="CertificateProblem_ExpiresBeforeIssue.Text" xml:space="preserve">
+    <value>The certificate cannot expire before it is valid.</value>
+  </data>
+  <data name="CertificateAdded.Text" xml:space="preserve">
+    <value>The certificate was added.</value>
+  </data>
+  <data name="CertificateSaveFailed.Text" xml:space="preserve">
+    <value>The certificate could not be saved.</value>
+  </data>
+  <data name="CertificateType_Resale.Text" xml:space="preserve">
+    <value>Resale</value>
+  </data>
+  <data name="CertificateType_OutOfStateUse.Text" xml:space="preserve">
+    <value>Out-of-state use (DPO)</value>
+  </data>
+  <data name="CertificateType_MultiplePointsOfUse.Text" xml:space="preserve">
+    <value>Multiple points of use (MPU)</value>
+  </data>
+  <data name="CertificateType_DirectPayment.Text" xml:space="preserve">
+    <value>Direct payment</value>
+  </data>
 </root>

@@ -858,6 +858,7 @@ namespace Hotcakes.Commerce
         public bool DestroyCustomerAccount(string bvin)
         {
             CatalogServices.WishListItems.DeleteForCustomerId(bvin);
+            MembershipServices.TaxExemptionCertificates.DeleteForCustomer(bvin);
             return MembershipServices.Customers.Delete(bvin);
         }
 
@@ -966,6 +967,7 @@ namespace Hotcakes.Commerce
 
             // Membership
             MembershipServices.UserQuestions.DestroyAllForStore(storeId);
+            MembershipServices.TaxExemptionCertificates.DestroyAllForStore(storeId);
             MembershipServices.Customers.DestroyAllForStore(storeId);
 
             // Marketing
