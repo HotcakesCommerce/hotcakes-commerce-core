@@ -167,6 +167,7 @@
     <Compile Include="ContactService\AffiliateTest.cs" Condition="'$(HccUseFakes)' == 'true'" />
     <Compile Include="ReportingService\ReportingServiceTest.cs" />
     <Compile Include="SamplesBuilder.cs" />
+    <Compile Include="Taxes\TaxRateCsvTest.cs" />
     <Compile Include="Taxes\TaxAddressSelectorTest.cs" />
     <Compile Include="Taxes\TaxJurisdictionReportTest.cs" />
     <Compile Include="Taxes\TaxProvidersTest.cs" />
